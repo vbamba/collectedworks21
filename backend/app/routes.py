@@ -403,7 +403,14 @@ _deny_raw   = os.getenv('REFLOW_DENY_RE', r'(?i)33-34Savitri')
 # 1957, 12 Mar 1958, 18 Jun 1958, 5 Nov 1958): each opens with a long Sri
 # Aurobindo quote joined into 1,500+ char lines. Every other section in
 # Vols 4–9 already reflowed, so the wider pattern changes only those 5.
-_force_raw  = os.getenv('REFLOW_FORCE_RE', r'(?i)New-Correspondences,(?i)Agenda,(?i)Questions-and-Answers')
+# CHANGED (2026-11-21): added (?i)Prayers-and-Meditations (CWM Vol 1). 162 of
+# its 316 sections tripped _looks_like_poetry() — the prayers are short and
+# blank-line separated — so prose prayers kept the PDF's line breaks. The
+# trailing "Oh, …!" invocation lines still stay separate (each ends a
+# sentence). NOT forced: On Education, Words of the Mother I–III, Words of
+# Long Ago, Some/More Answers — reflow would glue their ALL-CAPS titles onto
+# the following text (see BACKLOG "E — ALL-CAPS titles glued").
+_force_raw  = os.getenv('REFLOW_FORCE_RE', r'(?i)New-Correspondences,(?i)Agenda,(?i)Questions-and-Answers,(?i)Prayers-and-Meditations')
 
 def _compile_list(patterns_raw: str):
     pats = []

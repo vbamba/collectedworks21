@@ -392,6 +392,35 @@ indexed URLs unless a 301 map is emitted.
 
 ---
 
+<!-- CHANGED (2026-11-21): new item E, found while checking reflow on CWM books. -->
+## E — ALL-CAPS titles glued onto the next paragraph by reflow
+
+**What the reader sees:** on On Education → Messages, a message's title runs
+straight into its text: "STUDENTS' PRAYER Make of us the hero warriors…",
+"SRI AUROBINDO MEMORIAL CONVENTION Sri Aurobindo is present in our midst…".
+
+**Why:** `_reflow_lines_for_prose` only ends a paragraph at a blank line, a
+`*`, or a line ending in sentence punctuation. A title line has none of those,
+so it is joined to whatever follows.
+
+**Scale (crude ALL-CAPS line count, may include Sanskrit/numerals):** ~2,360
+titles in 399 sections that *already* reflow today — top books: Hymns to the
+Mystic Fire 571, Isha Upanishad 193, On Education 191, Vedic and Philological
+Studies 144, Letters on Himself 144.
+
+**Also blocks:** forcing reflow on the remaining unreflowed Mother books —
+On Education (10 sections), Words of the Mother I (6), II (31), III (7),
+Words of Long Ago (5), Some/More Answers (3). They currently keep the PDF line
+breaks; forcing them before this fix would trade that for glued titles.
+(Prayers and Meditations, Questions and Answers Vols 3–9 were forced on
+2026-11-20/21 — they have no title problem.)
+
+**Likely fix:** in reflow, treat a short line with no lowercase letters and no
+sentence-final punctuation as its own paragraph (a heading). Sample before
+shipping — it changes rendering site-wide, like the 2026-08-13 Agenda change.
+
+---
+
 ## Rebuild + deploy reference
 
 **Splitter build (local test, no auto-sync):**
