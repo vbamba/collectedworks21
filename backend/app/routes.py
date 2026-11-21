@@ -398,7 +398,12 @@ _deny_raw   = os.getenv('REFLOW_DENY_RE', r'(?i)33-34Savitri')
 # so the whole section — including Mother's prose commentary — rendered with
 # the PDF's hard line breaks and merged paragraphs. No section in this book is
 # real verse, so forcing reflow is safe.
-_force_raw  = os.getenv('REFLOW_FORCE_RE', r'(?i)New-Correspondences,(?i)Agenda,(?i)Questions-and-Answers-1929-31')
+# CHANGED (2026-11-21): widened to (?i)Questions-and-Answers (all of CWM
+# Vols 3–9). Vol 9 had the same failure in 5 sections (27 Mar 1957, 3 Apr
+# 1957, 12 Mar 1958, 18 Jun 1958, 5 Nov 1958): each opens with a long Sri
+# Aurobindo quote joined into 1,500+ char lines. Every other section in
+# Vols 4–9 already reflowed, so the wider pattern changes only those 5.
+_force_raw  = os.getenv('REFLOW_FORCE_RE', r'(?i)New-Correspondences,(?i)Agenda,(?i)Questions-and-Answers')
 
 def _compile_list(patterns_raw: str):
     pats = []
