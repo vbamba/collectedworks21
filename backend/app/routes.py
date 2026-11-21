@@ -391,7 +391,14 @@ _deny_raw   = os.getenv('REFLOW_DENY_RE', r'(?i)33-34Savitri')
 # sections), Nolini-On-Savitri and Seer-Poets. Those carry real Vedic/poetic
 # verse whose line breaks are meaningful, and reflow would destroy them. They
 # need per-book review, not a blanket force.
-_force_raw  = os.getenv('REFLOW_FORCE_RE', r'(?i)New-Correspondences,(?i)Agenda')
+# CHANGED (2026-11-20): added (?i)Questions-and-Answers-1929-31. Its 10
+# Dhammapada commentary sections (The Flowers, The Fool, …, The Brahmin) open
+# with the verse text, which the splitter joined into ~1,000-char lines. Those
+# push the auto heuristic's avg_len over 100 (The Fool: 120; 56 without them),
+# so the whole section — including Mother's prose commentary — rendered with
+# the PDF's hard line breaks and merged paragraphs. No section in this book is
+# real verse, so forcing reflow is safe.
+_force_raw  = os.getenv('REFLOW_FORCE_RE', r'(?i)New-Correspondences,(?i)Agenda,(?i)Questions-and-Answers-1929-31')
 
 def _compile_list(patterns_raw: str):
     pats = []
