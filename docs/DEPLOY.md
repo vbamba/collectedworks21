@@ -431,6 +431,16 @@ python3 backend/scripts/helpers/normalize_ligatures.py --txt
 python3 backend/scripts/helpers/restore_compound_hyphens.py
 python3 backend/scripts/helpers/restore_compound_hyphens.py --write
 
+# d2) CHANGED (2026-11-21): put back word spaces on PDF lines that have none.
+#    Some PDF lines carry no space glyphs — the words are only positioned
+#    ~1.1pt apart — so extraction ships 'Thereisonethingwhichisnotspokenof…'
+#    (Questions and Answers 1929-31 → The Brahmin; 63 lines / 24 sections on
+#    the first pass, mostly that book and Record of Yoga). Unsearchable as
+#    well as unreadable. Re-derives everything from backend/pdf/, idempotent.
+#    The 4 Sanskrit lines it reports as "not found" are backlog B1, not this.
+python3 backend/scripts/helpers/restore_missing_spaces.py
+python3 backend/scripts/helpers/restore_missing_spaces.py --write
+
 # e) rescue the /read/ URLs this rebuild retired (2026-08-01). Chapter slugs
 #    carry a positional `-2`…`-9` dedup suffix, so a re-split can move or delete
 #    the URL that held a passage — 119 previously-indexable URLs died in the
