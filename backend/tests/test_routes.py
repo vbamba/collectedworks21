@@ -354,3 +354,28 @@ def test_chapter_title_has_no_markup(client):
     assert response.status_code == 200
     head = response.data.split(b'</title>')[0]
     assert b'&lt;i&gt;' not in head
+
+
+# CHANGED (2026-12-01): regression for italic verse flattened into prose. The
+# splitter used to join every all-italic line into one, so the 25-line Savitri
+# epigraph of "Longings for the Mother" rendered as a single run-on paragraph.
+# It now carries inline <br/> verse breaks; the reflowed /api/chapter output
+# must keep all 24 of them.
+def test_italic_verse_keeps_line_breaks(client):
+    response = client.get('/api/chapter', query_string={
+        'collection_folder': 'disciples',
+        'book_folder': 'Indra-Sen-Longings-for-the-Mother',
+        'section_filename': 'section_02_THE_MOTHER_AS_SAVITRI.txt',
+    })
+    assert response.status_code == 200
+    text = ' '.join(l for b in response.get_json()['blocks'] for l in b.get('lines', []))
+    assert 'wholly to know, <br/>She walked' in text
+    assert text.count('<br/>') == 24
+
+
+# CHANGED (2026-12-01): in the NON-reflow path each source line is textwrap'd
+# and ChapterPage joins the pieces with <br/>, so inline verse breaks must be
+# split out first or textwrap adds extra breaks next to them.
+def test_non_reflow_path_splits_on_inline_verse_breaks():
+    assert routes._BR_SPLIT_RE.split('<i>One, <br/>Two <br/>Three</i>') == \
+        ['<i>One,', 'Two', 'Three</i>']

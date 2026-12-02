@@ -1026,6 +1026,14 @@ def _matches_any(patterns: List[re.Pattern], text: str) -> bool:
             return True
     return False
 
+# CHANGED (2026-12-01): the splitter now joins italic verse quotes with inline
+# " <br/>" (split_pdf.py _verse_breaks) so prose reflow can't flatten them. In
+# the NON-reflow path each source line is textwrap'd and the pieces are joined
+# with <br/> by ChapterPage, so a long line carrying its own <br/>s would get
+# extra breaks wherever textwrap cut. Splitting on the marker first turns each
+# verse line into its own wrapped line instead.
+_BR_SPLIT_RE = re.compile(r'\s*<br\s*/?>\s*')
+
 def _looks_like_poetry(lines: List[str]) -> bool:
     """
     Heuristic poetry detector to avoid reflowing verse:
@@ -1354,7 +1362,11 @@ def _render_chapter_template(collection: str, book: str, section: str):
                         wrapped = []
                         for line in lines:
                             nline = unicodedata.normalize('NFKC', line)  # normalize for highlight robustness
-                            wrapped.extend(textwrap.wrap(nline, width=120) or [''])
+                            # CHANGED (2026-12-01): split on the splitter's inline
+                            # verse breaks first, so textwrap can't cut beside a
+                            # <br/> and add a second break (see _BR_SPLIT_RE).
+                            for part in _BR_SPLIT_RE.split(nline):
+                                wrapped.extend(textwrap.wrap(part, width=120) or [''])
                         blocks.append({'type': 'lines', 'lines': wrapped})
 
     # Heading from first non-hr block
@@ -1897,7 +1909,10 @@ def get_chapter():
                         wrapped = []
                         for line in lines:
                             nline = unicodedata.normalize('NFKC', line)
-                            wrapped.extend(textwrap.wrap(nline, width=100) or [''])
+                            # CHANGED (2026-12-01): split on inline verse breaks
+                            # before wrapping — see _BR_SPLIT_RE.
+                            for part in _BR_SPLIT_RE.split(nline):
+                                wrapped.extend(textwrap.wrap(part, width=100) or [''])
                         blocks.append({'type':'lines','lines':wrapped})
 
     # nav + title
