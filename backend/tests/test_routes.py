@@ -379,3 +379,29 @@ def test_italic_verse_keeps_line_breaks(client):
 def test_non_reflow_path_splits_on_inline_verse_breaks():
     assert routes._BR_SPLIT_RE.split('<i>One, <br/>Two <br/>Three</i>') == \
         ['<i>One,', 'Two', 'Three</i>']
+
+
+# CHANGED (2026-12-04): short Savitri quotes (2–3 lines) and quotes whose lines
+# end in an empty "<i> </i>" span were still reflowed into prose in To Thee Our
+# Infinite Gratitude. Both pages must now keep each verse line separate.
+def _chapter_text(client, section):
+    response = client.get('/api/chapter', query_string={
+        'collection_folder': 'disciples',
+        'book_folder': 'To-Thee-Our-Infinite-Gratitude',
+        'section_filename': section,
+    })
+    assert response.status_code == 200
+    return ' '.join(l for b in response.get_json()['blocks'] for l in b.get('lines', []))
+
+
+def test_short_savitri_quotes_keep_line_breaks(client):
+    text = _chapter_text(client, 'section_04_Sri_Aurobindo___I_am_here__I_am_here__.txt')
+    assert 'stand unhelped</i><i> </i> <br/><i>On a dangerous brink' in text
+    assert 'silence lone and lost <br/>Of a deciding hour' in text
+
+
+def test_mixed_markup_savitri_quote_keeps_all_nine_lines(client):
+    text = _chapter_text(client, 'section_06_The_Passing_of_Sri_Aurobindo.txt')
+    start = text.index('As in a mystic and dynamic dance')
+    end = text.index('Or golden temple door to things beyond.')
+    assert text[start:end].count('<br/>') == 8
