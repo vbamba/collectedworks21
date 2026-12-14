@@ -1293,6 +1293,30 @@ def _seo_heading(section_filename: str, chap_heading: str, sibling_filenames: Li
     return title
 
 
+# NEW (2026-12-14): Savitri page titles. Its headings are printed on two lines
+# ("Canto Two" / "The Adoration of the Divine Mother", "BOOK ONE" / "The Book
+# of Beginnings"), and _seo_heading joins them with a bare space, so Google
+# showed "Canto Two The Adoration of the Divine Mother" — with no book, though
+# every book has a Canto Two. Cantos take the reader's own reference label;
+# book and part pages get a colon and normal capitals.
+_SAVITRI_CANTO_TITLE_RX = re.compile(r'^(?:Canto [A-Z][a-z]+|Epilogue) (.+)$')
+_SAVITRI_PART_TITLE_RX = re.compile(r'^(BOOK|PART) ([A-Z]+) (.+)$')
+
+
+def _savitri_title(title: str, sref) -> str:
+    """'Canto Two The Adoration…' → 'Book Three, Canto Two: The Adoration…'
+    (sref = the canto's savitri_lines ref); 'BOOK ONE The Book of Beginnings'
+    → 'Book One: The Book of Beginnings'; anything else unchanged."""
+    if sref:
+        m = _SAVITRI_CANTO_TITLE_RX.match(title)
+        return f"{sref['label']}: {m.group(1)}" if m else title
+    m = _SAVITRI_PART_TITLE_RX.match(title)
+    if m:
+        kind, num, rest = m.groups()
+        return f"{kind.title()} {num.title()}: {re.sub(r'^BOOKS ', 'Books ', rest)}"
+    return title
+
+
 # NEW (b.4): shared chapter.html render helper
 # ─────────────────────────────────────────────────────────────────────────────
 # Both the legacy `/api/chapter_content?...` route and the new slug-based
@@ -1540,6 +1564,9 @@ def _render_chapter_template(collection: str, book: str, section: str):
         # Opening of the chapter text, where the punctuated chapter name lives.
         body_start=chapter_text[:300],
     )
+    # NEW (2026-12-14): "Book Three, Canto Two: …" — see _savitri_title.
+    if collection == savitri_lines.COLLECTION and book_slug == savitri_lines.BOOK_SLUG:
+        seo_heading = _savitri_title(seo_heading, sref)
 
     return render_template(
         'chapter.html',
@@ -1747,8 +1774,9 @@ def book_index_page(collection, book_slug):
     try:
         rows = conn.execute(
             """
+            -- CHANGED (2026-12-14): + book_folder, to look up Savitri cantos.
             SELECT slug, section_filename, book_title, author, parent_toc_title,
-                   non_content,
+                   non_content, book_folder,
                    -- Only haul the text back for rows small enough that their
                    -- exact length could matter; anything bigger is comfortably
                    -- past both thresholds, and some chapters run to 200KB.
@@ -1772,12 +1800,18 @@ def book_index_page(collection, book_slug):
     # destinations, matching the noindex the chapters themselves serve.
     siblings = [r[1] for r in rows]
     chapters = []
-    for slug, section_filename, _bt, _au, parent_toc_title, non_content, small_text in rows:
+    # NEW (2026-12-14): Savitri titles as on the chapter pages (_savitri_title).
+    is_savitri = collection == savitri_lines.COLLECTION and book_slug == savitri_lines.BOOK_SLUG
+    cantos = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0] if is_savitri else {}
+    for slug, section_filename, _bt, _au, parent_toc_title, non_content, book_folder, small_text in rows:
         plain_len = (len(_WS_RX.sub(' ', _TAG_RX.sub('', small_text)).strip())
                      if small_text is not None else FRONT_MATTER_MAX_CHARS + 1)
+        title = _seo_heading(section_filename, '', siblings)
+        if is_savitri:
+            title = _savitri_title(title, cantos.get((book_folder, section_filename)))
         chapters.append({
             'slug': slug,
-            'title': _seo_heading(section_filename, '', siblings),
+            'title': title,
             'parent': parent_toc_title or '',
             'indexable': _is_indexable(plain_len, bool(non_content)),
         })

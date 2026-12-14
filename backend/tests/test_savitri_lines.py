@@ -118,3 +118,36 @@ def test_crawler_page_has_no_verse_subheadings(client):
     html = _crawler_page(client, by_number[(1, 4)])
     assert 'class="subheading"' not in html
     assert 'Who are overseers of Fate and Chance and Will' in html
+
+
+# NEW (2026-12-14): <title> for Savitri pages. The heading's two printed lines
+# ("Canto Two" / "The Adoration of the Divine Mother") used to be joined by a
+# bare space, and the book was missing.
+def _title(html):
+    import re
+    return re.search(r'<title>(.*?)</title>', html, re.S).group(1)
+
+
+def test_canto_page_title_names_book_and_canto(client):
+    _, by_number = _index()
+    assert _title(_crawler_page(client, by_number[(3, 2)])) == \
+        'Book Three, Canto Two: The Adoration of the Divine Mother — Savitri'
+    assert _title(_crawler_page(client, by_number[(12, 1)])) == \
+        'Book Twelve, Epilogue: The Return to Earth — Savitri'
+
+
+def test_book_and_part_page_titles(client):
+    for slug, title in [('book-one-the-book-of-beginnings', 'Book One: The Book of Beginnings — Savitri'),
+                        ('part-two-books-iv-viii', 'Part Two: Books IV–VIII — Savitri'),
+                        ('author-s-note', 'Author’s Note — Savitri')]:
+        res = client.get(f'/read/sriaurobindo/savitri/{slug}')
+        assert _title(res.get_data(as_text=True)) == title
+
+
+def test_book_index_lists_the_same_titles(client):
+    _index()
+    html = client.get('/books/sriaurobindo/savitri').get_data(as_text=True)
+    assert 'Book One, Canto One: The Symbol Dawn' in html
+    # book pages are titled from their file name here, already punctuated
+    assert 'Book One - The Book of Beginnings' in html
+    assert 'Canto One The Symbol Dawn' not in html
