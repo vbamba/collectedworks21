@@ -1328,6 +1328,14 @@ def _render_chapter_template(collection: str, book: str, section: str):
         app_logger.debug("Reflow DECISION: do_reflow=%s for %s / %s / %s (mode=%s)",
                          do_reflow, collection, book, section, REFLOW_MODE)
 
+    # NEW (2026-12-13): Savitri canto? Same lookup as get_chapter (the SPA's
+    # /api/chapter), so crawlers see what readers see: no false subheadings
+    # (I.4 "Who are overseers of Fate and Chance and Will" was a bold
+    # heading) and a canto heading that names the book (below).
+    sref = None
+    if collection == savitri_lines.COLLECTION and not do_reflow:
+        sref = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0].get((book, section))
+
     # Build blocks
     blocks = []
     raw_blocks = re.split(r'\n\s*\n+', raw)
@@ -1348,7 +1356,9 @@ def _render_chapter_template(collection: str, book: str, section: str):
             # _split_block_on_subheadings). Runs after date-splitting so an
             # Agenda block that contains both a date and a subheading still
             # routes each to its own block type.
-            for kind2, sub_lines2 in _split_block_on_subheadings(sub_lines):
+            # CHANGED (2026-12-13): not for Savitri cantos — see `sref` above.
+            sub_blocks = [('lines', sub_lines)] if sref else _split_block_on_subheadings(sub_lines)
+            for kind2, sub_lines2 in sub_blocks:
                 if kind2 == 'subheading':
                     blocks.append({'type': 'subheading', 'text': sub_lines2[0]})
                     continue
@@ -1390,6 +1400,16 @@ def _render_chapter_template(collection: str, book: str, section: str):
         if b['type'] == 'lines' and b['lines']:
             chap_heading = " ".join(b['lines'][:2])
             break
+
+    # NEW (2026-12-13): the canto's first heading line ("Canto Two") becomes
+    # "Book Three, Canto Two", as in the reader (savitriRefs.js savitriHtml) —
+    # the source text never names the book. Done after chap_heading so the
+    # <title> and meta description are unchanged.
+    if sref:
+        savitri_lines.number_blocks(blocks, raw)
+        first = next((b for b in blocks if b['type'] == 'lines' and b['lines']), None)
+        if first and not first['nums'][0]:
+            first['lines'][0] = f"<i>{sref['label']}</i>"
 
     # DB lookups for nav + title
     # CHANGED (b.4 nav fix): also select slug + book_slug so the template can

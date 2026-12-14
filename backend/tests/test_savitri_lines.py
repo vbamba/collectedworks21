@@ -93,3 +93,28 @@ def test_text_search_labels_savitri_hits(client):
     res = client.get('/api/text_search', query_string={'query': 'vacant Nought'})
     hit = next(r for r in res.get_json()['results'] if r.get('book_slug') == 'savitri')
     assert hit['savitri_ref'] == {'label': 'Book One, Canto One, Line 15', 'url': '/savitri/1/1/15'}
+
+
+# NEW (2026-12-13): the crawler-facing page (chapter.html, served by Flask at
+# /read/...) gets the same canto heading and subheading fix as the reader.
+def _crawler_page(client, ref):
+    res = client.get(f"/read/sriaurobindo/savitri/{ref['slug']}")
+    assert res.status_code == 200
+    return res.get_data(as_text=True)
+
+
+def test_crawler_page_names_the_book_in_canto_heading(client):
+    _, by_number = _index()
+    html = _crawler_page(client, by_number[(3, 2)])
+    assert '<i>Book Three, Canto Two</i>' in html
+    # Book Twelve has no cantos, only the Epilogue.
+    assert '<i>Book Twelve, Epilogue</i>' in _crawler_page(client, by_number[(12, 1)])
+
+
+def test_crawler_page_has_no_verse_subheadings(client):
+    # I.4: "Who are overseers of Fate and Chance and Will" is a verse line,
+    # not a bold heading.
+    _, by_number = _index()
+    html = _crawler_page(client, by_number[(1, 4)])
+    assert 'class="subheading"' not in html
+    assert 'Who are overseers of Fate and Chance and Will' in html
