@@ -52,7 +52,9 @@ def test_running_heads_and_end_labels_are_not_numbered(client):
 def test_known_line_numbers(client):
     _, by_number = _index()
     data = _chapter(client, by_number[(1, 1)])
-    assert data['savitri'] == {'book': 1, 'canto': 1, 'label': 'Book One, Canto One'}
+    # CHANGED (2026-12-14): + slug.
+    assert data['savitri'] == {'book': 1, 'canto': 1, 'label': 'Book One, Canto One',
+                               'slug': by_number[(1, 1)]['slug']}
     numbered = {n: line for b in data['blocks'] if b.get('nums')
                 for n, line in zip(b['nums'], b['lines']) if n}
     assert numbered[1] == 'IT WAS the hour before the Gods awake.'
@@ -69,12 +71,12 @@ def test_other_books_carry_no_savitri_ref(client):
     assert not any('nums' in b for b in data['blocks'])
 
 
+# CHANGED (2026-12-14): the share link now lands on the canto's own page.
 def test_share_link_redirects_to_canto_line(client):
-    _, by_number = _index()
+    _index()
     res = client.get('/savitri/1/1/10')
-    assert res.status_code == 302
-    assert res.headers['Location'].endswith(
-        f"/read/sriaurobindo/savitri/{by_number[(1, 1)]['slug']}?line=10")
+    assert res.status_code == 301
+    assert res.headers['Location'].endswith('/savitri/1/1?line=10')
     assert client.get('/savitri/8/1/1').status_code == 404
 
 
@@ -97,8 +99,9 @@ def test_text_search_labels_savitri_hits(client):
 
 # NEW (2026-12-13): the crawler-facing page (chapter.html, served by Flask at
 # /read/...) gets the same canto heading and subheading fix as the reader.
+# CHANGED (2026-12-14): served at /savitri/<book>/<canto> now.
 def _crawler_page(client, ref):
-    res = client.get(f"/read/sriaurobindo/savitri/{ref['slug']}")
+    res = client.get(f"/savitri/{ref['book']}/{ref['canto']}")
     assert res.status_code == 200
     return res.get_data(as_text=True)
 
@@ -151,3 +154,40 @@ def test_book_index_lists_the_same_titles(client):
     # book pages are titled from their file name here, already punctuated
     assert 'Book One - The Book of Beginnings' in html
     assert 'Canto One The Symbol Dawn' not in html
+
+
+# NEW (2026-12-14): /savitri/<book>/<canto> is each canto's main address. Book and
+# canto numbers never change, so links and search rankings survive a re-split.
+def test_canto_page_is_its_own_canonical(client):
+    _index()
+    html = client.get('/savitri/1/1').get_data(as_text=True)
+    assert '<link rel="canonical" href="https://ask.collectedworksofsriaurobindo.com/savitri/1/1">' in html
+    assert 'href="/savitri/1/2"' in html          # [Next Chapter]
+    assert client.get('/savitri/8/1').status_code == 404
+
+
+def test_read_url_of_a_canto_redirects_to_its_main_address(client):
+    _, by_number = _index()
+    res = client.get(f"/read/sriaurobindo/savitri/{by_number[(3, 2)]['slug']}?query=mother")
+    assert res.status_code == 301
+    assert res.headers['Location'].endswith('/savitri/3/2?query=mother')
+    # non-canto pages (book headings, notes) keep their /read/ address
+    assert client.get('/read/sriaurobindo/savitri/author-s-note').status_code == 200
+
+
+def test_reader_api_by_canto_number(client):
+    _index()
+    data = client.get('/api/savitri_canto?book=1&canto=1', follow_redirects=True).get_json()
+    assert data['savitri']['label'] == 'Book One, Canto One'
+    assert data['savitri_nav']['next'] == '/savitri/1/2'
+    assert client.get('/api/savitri_canto?book=8&canto=1').status_code == 404
+
+
+def test_book_index_and_sitemap_use_canto_addresses(client):
+    _, by_number = _index()
+    html = client.get('/books/sriaurobindo/savitri').get_data(as_text=True)
+    assert 'href="/savitri/1/1"' in html
+    assert f"/read/sriaurobindo/savitri/{by_number[(1, 1)]['slug']}" not in html
+    xml = client.get('/sitemap.xml').get_data(as_text=True)
+    assert '/savitri/12/1</loc>' in xml
+    assert f"/read/sriaurobindo/savitri/{by_number[(12, 1)]['slug']}<" not in xml

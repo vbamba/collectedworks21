@@ -6,7 +6,9 @@ import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 're
 // The slug shape used to be served exclusively by Flask's chapter.html
 // template. We now route it through this component so all chapter rendering
 // goes through one code path.
-import { useSearchParams, useParams, Link } from 'react-router-dom';
+// CHANGED (2026-12-14): + useNavigate — a Savitri canto opened at its /read/
+// URL moves to its main address, /savitri/<book>/<canto>.
+import { useSearchParams, useParams, useNavigate, Link } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import Mark from 'mark.js';
 // NEW (2026-12-13): Savitri Book/Canto/Line reference labels, copy + share links.
@@ -103,6 +105,11 @@ const ChapterPage = () => {
   // /read/:collection/:bookSlug/:slug route. slugMode picks the data flow.
   const routeParams        = useParams();
   const slugMode           = !!(routeParams.collection && routeParams.bookSlug && routeParams.slug);
+  // NEW (2026-12-14): /savitri/:book/:canto — a Savitri canto by number, its
+  // main address (book and canto numbers never change; slugs do on re-splits).
+  // Nav links work as in slug mode: they need the collection and book slug.
+  const savitriMode        = !!(routeParams.book && routeParams.canto);
+  const navigate           = useNavigate();
 
   // Effective identifiers used by the rest of the component.
   // - slug mode: the path tells us which collection + book_slug + slug to load,
@@ -111,10 +118,12 @@ const ChapterPage = () => {
   //   only carry the slug-form fields and use them to build /read/... nav URLs.
   // - query mode: the URL already carries collection_folder/book_folder/section_filename
   //   so behavior matches the pre-migration component exactly.
-  const collection         = slugMode ? routeParams.collection : searchParams.get('collection_folder');
+  // CHANGED (2026-12-14): + savitriMode.
+  const collection         = savitriMode ? 'sriaurobindo'
+                           : slugMode ? routeParams.collection : searchParams.get('collection_folder');
   const bookFolder         = slugMode ? null : searchParams.get('book_folder');
   const sectionFilename    = slugMode ? null : searchParams.get('section_filename');
-  const bookSlug           = slugMode ? routeParams.bookSlug : '';
+  const bookSlug           = savitriMode ? 'savitri' : slugMode ? routeParams.bookSlug : ''; // CHANGED (2026-12-14)
   const slug               = slugMode ? routeParams.slug : '';
   const phrase             = (searchParams.get('query') || '').trim();
   const resultType         = (searchParams.get('result_type') || 'all').toLowerCase(); // NEW
@@ -155,6 +164,9 @@ const ChapterPage = () => {
   const [reflowed, setReflowed]     = useState(true);
   // NEW (2026-12-13): {book, canto, label} for a Savitri canto, else null.
   const [savitriRef, setSavitriRef] = useState(null);
+  // NEW (2026-12-14): {prev, next, first, last} → /savitri/<book>/<canto> when
+  // that nav target is a Savitri canto, else ''.
+  const [savitriNav, setSavitriNav] = useState({});
   const [error, setError]           = useState('');
   const contentRef                  = useRef(null);
 
@@ -166,7 +178,11 @@ const ChapterPage = () => {
     //                it transparently and we get the same JSON shape back)
     //   query mode → /api/chapter?collection_folder=...&book_folder=...&section_filename=...
     let url;
-    if (slugMode) {
+    // NEW (2026-12-14): a Savitri canto by number.
+    if (savitriMode) {
+      url = `/api/savitri_canto?book=${encodeURIComponent(routeParams.book)}` +
+            `&canto=${encodeURIComponent(routeParams.canto)}`;
+    } else if (slugMode) {
       // CHANGED: param name is `collection_folder` (matches /api/chapter); the
       // /api/chapter_by_slug endpoint validates this exact key and 400s otherwise.
       url = `/api/chapter_by_slug?collection_folder=${encodeURIComponent(collection)}` +
@@ -212,9 +228,17 @@ const ChapterPage = () => {
         setReflowed(data.reflowed !== false);
         // NEW (2026-12-13): Savitri canto reference (null for other books).
         setSavitriRef(data.savitri || null);
+        setSavitriNav(data.savitri_nav || {}); // NEW (2026-12-14)
+        // NEW (2026-12-14): a canto opened at its /read/ URL (search results,
+        // old bookmarks) moves to /savitri/<book>/<canto>, keeping ?query=…
+        if (slugMode && data.savitri) {
+          const qs = window.location.search;
+          navigate(`/savitri/${data.savitri.book}/${data.savitri.canto}${qs}`, { replace: true });
+        }
       })
       .catch(err => setError(err.message));
-  }, [slugMode, collection, bookFolder, sectionFilename, bookSlug, slug]);
+    // CHANGED (2026-12-14): + savitriMode, book, canto, navigate.
+  }, [slugMode, savitriMode, routeParams.book, routeParams.canto, navigate, collection, bookFolder, sectionFilename, bookSlug, slug]);
 
   // Build sanitized HTML
   // CHANGED (2026-04-19): the backend pre-wraps prose (reflow width=90,
@@ -680,8 +704,11 @@ const ChapterPage = () => {
           // re-opens the next chapter from the top with no marks. The current
           // page still highlights because the URL the user *arrived at* still
           // carries the query string.
-          const buildChapterHref = (targetSection, targetSlug) => {
-            if (slugMode && targetSlug) {
+          // CHANGED (2026-12-14): + cantoPath — a Savitri canto links to its
+          // main address; + savitriMode, which builds /read/ links like slug mode.
+          const buildChapterHref = (targetSection, targetSlug, cantoPath) => {
+            if (cantoPath) return cantoPath;
+            if ((slugMode || savitriMode) && targetSlug) {
               return `/read/${encodeURIComponent(collection)}` +
                      `/${encodeURIComponent(bookSlug)}` +
                      `/${encodeURIComponent(targetSlug)}`;
@@ -697,9 +724,12 @@ const ChapterPage = () => {
           // identifier we actually have) — sectionFilename is null on /read/...
           // routes, so the legacy `firstSection !== sectionFilename` check
           // would never match and First/Last would always show.
-          const atFirst = slugMode ? (firstSlug && firstSlug === slug)
+          // CHANGED (2026-12-14): on /savitri/<book>/<canto> the current slug
+          // comes from the API (savitriRef.slug).
+          const curSlug = savitriMode ? (savitriRef && savitriRef.slug) : slug;
+          const atFirst = (slugMode || savitriMode) ? (firstSlug && firstSlug === curSlug)
                                    : (firstSection && firstSection === sectionFilename);
-          const atLast  = slugMode ? (lastSlug && lastSlug === slug)
+          const atLast  = (slugMode || savitriMode) ? (lastSlug && lastSlug === curSlug)
                                    : (lastSection && lastSection === sectionFilename);
           const showFirst = firstSection && !atFirst && firstSection !== prevSection;
           const showLast  = lastSection  && !atLast  && lastSection  !== nextSection;
@@ -707,10 +737,10 @@ const ChapterPage = () => {
             <div className="d-flex justify-content-between align-items-center mb-4">
               <div className="chapter-nav-side">
                 {showFirst && (
-                  <Link to={buildChapterHref(firstSection, firstSlug)} className="btn btn-link p-0 me-3">[« First]</Link>
+                  <Link to={buildChapterHref(firstSection, firstSlug, savitriNav.first)} className="btn btn-link p-0 me-3">[« First]</Link>
                 )}
                 {prevSection && (
-                  <Link to={buildChapterHref(prevSection, prevSlug)} className="btn btn-link p-0">[Previous]</Link>
+                  <Link to={buildChapterHref(prevSection, prevSlug, savitriNav.prev)} className="btn btn-link p-0">[Previous]</Link>
                 )}
               </div>
 
@@ -718,10 +748,10 @@ const ChapterPage = () => {
 
               <div className="chapter-nav-side text-end">
                 {nextSection && (
-                  <Link to={buildChapterHref(nextSection, nextSlug)} className="btn btn-link p-0 me-3">[Next]</Link>
+                  <Link to={buildChapterHref(nextSection, nextSlug, savitriNav.next)} className="btn btn-link p-0 me-3">[Next]</Link>
                 )}
                 {showLast && (
-                  <Link to={buildChapterHref(lastSection, lastSlug)} className="btn btn-link p-0">[Last »]</Link>
+                  <Link to={buildChapterHref(lastSection, lastSlug, savitriNav.last)} className="btn btn-link p-0">[Last »]</Link>
                 )}
               </div>
             </div>

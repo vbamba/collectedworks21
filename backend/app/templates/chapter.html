@@ -118,7 +118,11 @@
              propagate them onto the next nav target. #}
 
           {% if prev_section %}
-            {% if book_slug and prev_slug %}
+            {# CHANGED (2026-12-14): a Savitri canto neighbour links to its main
+               address /savitri/<book>/<canto>. #}
+            {% if prev_canto_path %}
+              {% set prev_href = prev_canto_path %}
+            {% elif book_slug and prev_slug %}
               {% set prev_href = '/read/' + collection_folder + '/' + book_slug + '/' + prev_slug %}
             {% else %}
               {% set prev_href = '/api/chapter_content?collection_folder=' + collection_folder + '&book_folder=' + book_folder + '&section_filename=' + prev_section %}
@@ -126,7 +130,11 @@
             <a href="{{ prev_href }}" class="btn btn-link p-0 me-3">[Previous Chapter]</a>
           {% endif %}
           {% if next_section %}
-            {% if book_slug and next_slug %}
+            {# CHANGED (2026-12-14): a Savitri canto neighbour links to its main
+               address /savitri/<book>/<canto>. #}
+            {% if next_canto_path %}
+              {% set next_href = next_canto_path %}
+            {% elif book_slug and next_slug %}
               {% set next_href = '/read/' + collection_folder + '/' + book_slug + '/' + next_slug %}
             {% else %}
               {% set next_href = '/api/chapter_content?collection_folder=' + collection_folder + '&book_folder=' + book_folder + '&section_filename=' + next_section %}

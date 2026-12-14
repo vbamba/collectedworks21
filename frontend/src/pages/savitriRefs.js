@@ -8,8 +8,9 @@
 //   - one paragraph per sentence, with its reference label + copy button,
 //   - the text a copy puts on the clipboard (verse, reference, share link),
 //   - which lines a free-hand selection covers.
-// Share links use the stable /savitri/<book>/<canto>/<line> form, which Flask
-// resolves to the canto's current /read/ URL with ?line=N.
+// Share links use the stable /savitri/<book>/<canto>/<line> form.
+// CHANGED (2026-12-14): it now opens the canto's own page, /savitri/<book>/<canto>?line=N
+// (was: Flask resolved it to the canto's current /read/ URL).
 
 const COPY_ICON =
   '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">' +

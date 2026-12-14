@@ -87,10 +87,20 @@ def canto_index(db_path: str, out_base: str):
             'label': f'Book {_NUM_WORDS[book - 1].title()}, {canto_label}',
             'slug': slug,
             'path': str(path),
+            # CHANGED (2026-12-14): /savitri/<book>/<canto> is now the canto's
+            # own page, so the by_number side must name the file to render.
+            'book_folder': book_folder,
+            'section': section,
         }
         by_section[(book_folder, section)] = ref
         by_number[(book, canto)] = ref
     return by_section, by_number
+
+
+def canto_path(ref) -> str:
+    """NEW (2026-12-14): the canto's main address, e.g. /savitri/1/1. Chapter
+    slugs change when the PDF is re-split; book and canto numbers never do."""
+    return f"/savitri/{ref['book']}/{ref['canto']}"
 
 
 def _headings(raw_text: str) -> set:

@@ -56,7 +56,8 @@
     <ol>
       {% for ch in chapters %}
         <li>
-          <a href="/read/{{ collection }}/{{ book_slug }}/{{ ch.slug }}"{% if not ch.indexable %} rel="nofollow"{% endif %}>{{ ch.title }}</a>
+          {# CHANGED (2026-12-14): ch.href = /savitri/<book>/<canto> for Savitri cantos. #}
+          <a href="{{ ch.href or '/read/' ~ collection ~ '/' ~ book_slug ~ '/' ~ ch.slug }}"{% if not ch.indexable %} rel="nofollow"{% endif %}>{{ ch.title }}</a>
           {%- if ch.parent %} <span class="parent">— from {{ ch.parent }}</span>{% endif %}
         </li>
       {% endfor %}

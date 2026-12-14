@@ -395,36 +395,53 @@ curl -s -A "Mozilla/5.0" "$H/books/sriaurobindo/vedic-and-philological-studies" 
 curl -s -A Googlebot "$H/" | grep -c 'href="/books/'   # 108 book indexes
 ```
 
-## 2.5e. nginx — `/savitri/` line share links
+## 2.5e. nginx — `/savitri/` canto pages and line share links
 
-<!-- NEW (2026-12-13) -->
-When a reader copies Savitri lines (copy icon or plain select-and-copy), the
-clipboard text ends with a reference and link like
-`— Savitri, Book One, Canto One, Lines 10–15` +
-`https://ask.collectedworksofsriaurobindo.com/savitri/1/1/10`. Whoever opens that
-link (from WhatsApp, email, …) must land on those lines. Flask
-(`savitri_line_link`) resolves book/canto to the canto's current `/read/` slug
-and 302s there with `?line=10`; the reader then scrolls to and highlights the
-sentence. The link names the canto by number, so it keeps working when a
-re-split changes slugs.
+<!-- NEW (2026-12-13); CHANGED (2026-12-14): canto pages, bot/human split -->
+Each Savitri canto's main address is `/savitri/<book>/<canto>`, e.g.
+`https://ask.collectedworksofsriaurobindo.com/savitri/1/1` = Book One, Canto One
+(the same shape as savitri.in/1/1). Chapter slugs change when the PDF is re-split;
+book and canto numbers never do, so links and search rankings survive a rebuild.
 
-Without this block nginx hands `/savitri/…` to the React app, which has no such
-route: a blank page. Served to every user-agent (same shape as `/books/`):
+- The canto's old `/read/sriaurobindo/savitri/<slug>` URL 301s there (query string
+  kept, so a search-result link still highlights). The canonical tag, Previous/Next
+  links, the book index and sitemap.xml all use the `/savitri/` address.
+- Copied verses end with a line link like `…/savitri/1/1/10`. It opens
+  `/savitri/1/1?line=10`; the reader scrolls to and highlights that sentence.
+- Book headings, Author's Note etc. are not cantos and keep their `/read/` URL.
+
+Same split as `/read/`: crawlers and link-preview bots (WhatsApp is in `$is_bot`)
+get Flask's server-rendered page; readers get the React app, which has
+`/savitri/:book/:canto` and `/savitri/:book/:canto/:line` routes. Until 2026-12-14
+this block sent everyone to Flask, which redirected line links to `/read/`.
+
+**Deploy the backend and frontend first, then change nginx.** With the old block a
+reader on `/savitri/1/1` still gets Flask's page, so nothing breaks in between; with
+the new block and an old frontend, readers would get a blank page.
 
 ```nginx
 location ^~ /savitri/ {
     limit_req zone=pages burst=30 nodelay;
     limit_conn perip 20;
-    proxy_pass http://127.0.0.1:5000;
+    if ($is_bot) {
+        proxy_pass http://127.0.0.1:5000;
+        break;
+    }
+    try_files $uri $uri/ /index.html;
 }
 ```
 
 Verify:
 ```bash
 H=https://ask.collectedworksofsriaurobindo.com
-curl -sI "$H/savitri/1/1/10" | grep -iE '^(HTTP|location)'
-# expect: HTTP/2 302 + location: /read/sriaurobindo/savitri/canto-one-the-symbol-dawn?line=10
-curl -sI "$H/savitri/8/1/1" | head -1    # 404 — Book Eight has only Canto Three
+curl -sI -A Googlebot "$H/savitri/1/1/10" | grep -iE '^(HTTP|location)'
+# expect: HTTP/2 301 + location: /savitri/1/1?line=10
+curl -s  -A Googlebot "$H/savitri/1/1" | grep -o '<link rel="canonical"[^>]*>'
+# expect: …/savitri/1/1
+curl -sI -A Googlebot "$H/read/sriaurobindo/savitri/canto-one-the-symbol-dawn" | grep -i '^location'
+# expect: /savitri/1/1
+curl -s  -A "Mozilla/5.0" "$H/savitri/1/1" | grep -c 'id="root"'   # 1 — the React app
+curl -sI -A Googlebot "$H/savitri/8/1" | head -1    # 404 — Book Eight has only Canto Three
 ```
 
 ## 2.5f. nginx — browsers recheck HTML pages (no stale pages after a deploy)

@@ -1421,6 +1421,10 @@ def _render_chapter_template(collection: str, book: str, section: str):
     sref = None
     if collection == savitri_lines.COLLECTION and not do_reflow:
         sref = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0].get((book, section))
+    # NEW (2026-12-14): every Savitri canto, whatever the reflow, for the
+    # canonical URL and Previous/Next links (/savitri/<book>/<canto>).
+    savitri_cantos = (savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0]
+                      if collection == savitri_lines.COLLECTION else {})
 
     # Build blocks
     blocks = []
@@ -1604,6 +1608,10 @@ def _render_chapter_template(collection: str, book: str, section: str):
             f"{collection}/{book_slug or book}/{_section_slug}")
         if _primary:
             canonical_url = f"{SITEMAP_BASE_URL}/read/{_primary}"
+    # NEW (2026-12-14): a Savitri canto's main address is /savitri/<book>/<canto>.
+    _canto = savitri_cantos.get((book, section))
+    if _canto:
+        canonical_url = f"{SITEMAP_BASE_URL}{savitri_lines.canto_path(_canto)}"
 
     # CHANGED (2026-08-01): decide whether this page should be indexed at all.
     # _is_indexable covers fragments and (short) front matter; on top of that, a
@@ -1646,6 +1654,12 @@ def _render_chapter_template(collection: str, book: str, section: str):
         book_slug=book_slug,
         prev_slug=prev_slug,
         next_slug=next_slug,
+        # NEW (2026-12-14): /savitri/<book>/<canto> when the neighbour is a
+        # Savitri canto, so crawlers follow links to the main address.
+        prev_canto_path=(savitri_lines.canto_path(savitri_cantos[(book, prev_section)])
+                         if (book, prev_section) in savitri_cantos else ''),
+        next_canto_path=(savitri_lines.canto_path(savitri_cantos[(book, next_section)])
+                         if (book, next_section) in savitri_cantos else ''),
         # NEW (b.5): non-empty only for Pass-3 journal sub-sections
         parent_toc_title=parent_toc_title,
         query=query,
@@ -1874,7 +1888,10 @@ def book_index_page(collection, book_slug):
         title = _seo_heading(section_filename, '', siblings)
         if is_savitri:
             title = _savitri_title(title, cantos.get((book_folder, section_filename)))
+        # NEW (2026-12-14): cantos link to their main address /savitri/<book>/<canto>.
+        canto = cantos.get((book_folder, section_filename))
         chapters.append({
+            'href': savitri_lines.canto_path(canto) if canto else '',
             'slug': slug,
             'title': title,
             'parent': parent_toc_title or '',
@@ -1955,6 +1972,17 @@ def chapter_by_slug_page(collection, book_slug, slug):
         abort(404, "Chapter not found for that slug")
 
     book_folder, section_filename = row
+    # NEW (2026-12-14): a Savitri canto's main address is /savitri/<book>/<canto>,
+    # which never changes on a re-split. Permanent redirect, keeping ?query=…
+    # so a search-result link still highlights.
+    if collection == savitri_lines.COLLECTION:
+        canto = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0].get(
+            (book_folder, section_filename))
+        if canto:
+            url = savitri_lines.canto_path(canto)
+            if request.query_string:
+                url = f"{url}?{request.query_string.decode('utf-8', 'ignore')}"
+            return redirect(url, code=301)
     return _render_chapter_template(collection, book_folder, section_filename)
 
 # ──────────────────────────────────────────────────────────────────────
@@ -2067,7 +2095,9 @@ def get_chapter():
     savitri_ref = None
     if sref:
         savitri_lines.number_blocks(blocks, raw)
-        savitri_ref = {k: sref[k] for k in ('book', 'canto', 'label')}
+        # CHANGED (2026-12-14): + slug, so the reader on /savitri/<book>/<canto>
+        # knows which chapter it is showing (First/Last link hiding).
+        savitri_ref = {k: sref[k] for k in ('book', 'canto', 'label', 'slug')}
 
     # nav + title
     # CHANGED (b.5): pull parent_toc_title alongside section_filename so we can
@@ -2144,6 +2174,17 @@ def get_chapter():
         prev_slug = next_slug = ''
         parent_toc_title = ''
 
+    # NEW (2026-12-14): main address (/savitri/<book>/<canto>) of each nav
+    # target that is a Savitri canto, '' otherwise; the reader links there.
+    _cantos = (savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0]
+               if collection == savitri_lines.COLLECTION else {})
+    savitri_nav = {
+        name: (savitri_lines.canto_path(_cantos[(book, target)])
+               if (book, target) in _cantos else '')
+        for name, target in (('prev', prev_section), ('next', next_section),
+                             ('first', first_section), ('last', last_section))
+    }
+
     return jsonify({
         'blocks'      : blocks,
         'book_title'  : book_title,
@@ -2171,24 +2212,51 @@ def get_chapter():
         'reflowed': do_reflow,
         # NEW (2026-12-13): {book, canto, label} for Savitri cantos, else null.
         'savitri': savitri_ref,
+        # NEW (2026-12-14): {prev, next, first, last} → /savitri/<book>/<canto> or ''.
+        'savitri_nav': savitri_nav,
     }), 200
 
 
 # NEW (2026-12-13): stable share link for a Savitri line, e.g. /savitri/1/1/10
-# = Book One, Canto One, line 10. Copied verses carry this URL. Chapter slugs
-# shift on re-splits, so the link names the canto by number and is resolved
-# here; 302 (not 301) because the slug it lands on may change. The reader
+# = Book One, Canto One, line 10. Copied verses carry this URL. The reader
 # scrolls to and highlights the sentence holding `line`.
-# nginx must send /savitri/ to Flask for every user-agent (DEPLOY.md § 2.5e).
+# CHANGED (2026-12-14): now 301s to the canto's own page /savitri/1/1?line=10
+# (was a 302 to the canto's /read/<slug>, which changes on re-splits). In
+# production nginx sends only crawlers and link-preview bots here; readers get
+# the React app, which does the same redirect (DEPLOY.md § 2.5e).
 @main.route('/savitri/<int:book>/<int:canto>/<int:line>', methods=['GET'])
 def savitri_line_link(book, canto, line):
     sref = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[1].get((book, canto))
     if not sref:
         abort(404, "No such Savitri book and canto")
-    return redirect(url_for('main.chapter_by_slug_page',
-                            collection=savitri_lines.COLLECTION,
-                            book_slug=savitri_lines.BOOK_SLUG,
-                            slug=sref['slug'], line=line), code=302)
+    return redirect(f"{savitri_lines.canto_path(sref)}?line={line}", code=301)
+
+
+# NEW (2026-12-14): a Savitri canto's main address, e.g. /savitri/1/1 = Book One,
+# Canto One (like savitri.in/1/1). Book and canto numbers never change, unlike
+# the chapter slug, so links and search rankings survive a re-split. The canto's
+# /read/ URL 301s here. Crawlers get this page; readers get the React app.
+@main.route('/savitri/<int:book>/<int:canto>', methods=['GET'])
+def savitri_canto_page(book, canto):
+    sref = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[1].get((book, canto))
+    if not sref:
+        abort(404, "No such Savitri book and canto")
+    return _render_chapter_template(savitri_lines.COLLECTION, sref['book_folder'], sref['section'])
+
+
+# NEW (2026-12-14): the reader's data for /savitri/<book>/<canto>. Redirects to
+# /api/chapter like /api/chapter_by_slug does, so all chapter logic stays there.
+@main.route('/api/savitri_canto', methods=['GET'])
+def savitri_canto_api():
+    book = request.args.get('book', type=int)
+    canto = request.args.get('canto', type=int)
+    sref = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[1].get((book, canto))
+    if not sref:
+        return jsonify({'error': 'No such Savitri book and canto'}), 404
+    return redirect(url_for('main.get_chapter',
+                            collection_folder=savitri_lines.COLLECTION,
+                            book_folder=sref['book_folder'],
+                            section_filename=sref['section']), code=307)
 
 # ──────────────────────────────────────────────────────────────────────
 # NEW (b.3): slug-based chapter lookup
@@ -2569,6 +2637,7 @@ def sitemap_xml():
                     pass
 
     url_parts = []
+    savitri_cantos = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0]  # NEW (2026-12-14)
     newest = 0.0
     skipped_thin = 0
     skipped_duplicate = 0
@@ -2586,6 +2655,11 @@ def sitemap_xml():
         # escape() handles the rare slugs with & or special chars; the data
         # in chapters.db is alnum + hyphens almost universally but be safe.
         loc = f"{SITEMAP_BASE_URL}/read/{escape(coll)}/{escape(book_slug)}/{escape(slug)}"
+        # NEW (2026-12-14): Savitri cantos are listed at /savitri/<book>/<canto>,
+        # their main address; the /read/ URL 301s there.
+        canto = savitri_cantos.get((book_folder, section_filename)) if coll == savitri_lines.COLLECTION else None
+        if canto:
+            loc = f"{SITEMAP_BASE_URL}{savitri_lines.canto_path(canto)}"
         lastmod = ''
         mtime = mtimes.get((coll, book_folder, section_filename))
         if mtime:
