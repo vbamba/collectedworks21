@@ -41,9 +41,10 @@ const Filters = ({ filters, selectedFilters, setSelectedFilters }) => {
     ? [selectedFilters.group]
     : collectionOrder;
 
-  // Dark-theme friendly optgroup label (slightly brighter for contrast, not pure white)
+  // CHANGED (2026-12-13): colour moved to App.css (`.form-select optgroup`),
+  // one rule per theme — this inline light grey suited only the old dark
+  // theme and washed out the group labels and titles on the parchment one.
   const optgroupStyle = {
-    color: '#d9d9d9',     // suitable for dark theme; readable but not stark white
     fontWeight: 700,
     letterSpacing: '0.02em',
   };
@@ -85,7 +86,7 @@ const Filters = ({ filters, selectedFilters, setSelectedFilters }) => {
               <optgroup
                 key={coll}
                 label={groupDescriptions[coll]}
-                style={optgroupStyle} // darker (higher-contrast) label on dark theme
+                style={optgroupStyle} // CHANGED (2026-12-13): bold only; colours in App.css
               >
                 {titles.map((title) => (
                   <option key={title} value={title}>

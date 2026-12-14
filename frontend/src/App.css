@@ -35,10 +35,31 @@ html body .pagination {
    Exact Match box, and a darker checkbox border so it reads clearly. The
    ticked checkbox keeps Bootstrap's blue (.form-check-input:checked is more
    specific than the rule below), matching the Search button. */
+/* CHANGED (2026-12-13): tinted further, #fffdf5 → #fbf6e7 (the result-card
+   cream), so the search box reads as part of the page, not a white slot.
+   :focus too — Bootstrap's .form-control:focus resets the background to
+   white and is more specific than the plain rule, so the tint vanished the
+   moment the reader clicked in to type. */
 html body .form-control,
-html body .form-select {
-  background-color: #fffdf5;
+html body .form-select,
+html body .form-control:focus {
+  background-color: #fbf6e7;
   border-color: #d8c49e;
+}
+/* NEW (2026-12-13): book-title drop-down. The collection group labels
+   ("Sri Aurobindo", "The Mother") were styled inline in Filters.jsx for the
+   old dark theme (light grey #d9d9d9), and the book titles under them
+   inherited it — washed out on the parchment list. Dark brown labels on a
+   cream bar, near-black titles. Browsers that draw a native drop-down
+   (Safari, Chrome on macOS) ignore these; Chrome/Edge/Firefox elsewhere
+   apply them. */
+html body .form-select optgroup {
+  color: #5a3e1b;
+  background-color: #f3ead4;
+}
+html body .form-select option {
+  color: #212529;
+  background-color: #fffdf5;
 }
 html body .input-group-text {
   background-color: #f3ead4;
@@ -67,6 +88,10 @@ body.dark-mode .form-select {
   color: #ffffff;
   border-color: #444444;
 }
+/* NEW (2026-12-13): keep the old dark-theme drop-down colours (moved here
+   from Filters.jsx's inline style). */
+body.dark-mode .form-select optgroup { color: #d9d9d9; background-color: #333333; }
+body.dark-mode .form-select option { color: #eeeeee; background-color: #1e1e1e; }
 
 body.dark-mode .btn-primary {
   background-color: #bb86fc;
