@@ -405,3 +405,13 @@ def test_mixed_markup_savitri_quote_keeps_all_nine_lines(client):
     start = text.index('As in a mystic and dynamic dance')
     end = text.index('Or golden temple door to things beyond.')
     assert text[start:end].count('<br/>') == 8
+
+
+# CHANGED (2026-12-07): roman (upright) Savitri quotes in "The Mystery of 5th
+# December 1950" were reflowed into the paragraph before them. The splitter
+# now keeps their breaks as inline <br/> (enable_roman_verse_breaks).
+def test_roman_savitri_quotes_keep_line_breaks(client):
+    text = _chapter_text(client, 'section_09_The_Mystery_of_5th_December_1950.txt')
+    assert 'fade out: <br/>A voyager upon uncharted routes <br/>Fronting' in text
+    assert 'rendezvous: <br/>In my breast carrying' in text
+    assert 'for the world... <br/>He who has found' in text

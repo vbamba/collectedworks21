@@ -1293,7 +1293,8 @@
     ],
     "format": "PDF",
     "availability": "Public",
-    "description": ""
+    "description": "",
+    "enable_roman_verse_breaks": true
   },
   "Anie-Nunnally-The-Golden-Path.pdf": {
     "book_title": "Anie Nunnally - The Golden Path",
