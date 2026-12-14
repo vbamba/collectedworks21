@@ -1,6 +1,14 @@
 # Deployment — collectedworks21 to EC2
 
 Target: `ask.collectedworksofsriaurobindo.com`
+
+> **Moved to Azure on 2026-12-13.** ask., Savitri Study, metagrace, vikmere and the redirect domains
+> now run on the Azure VM `ask-collectedworks` (20.230.164.3, Ubuntu 24.04, nginx 1.24, Python 3.12).
+> The login user is still `ec2-user` and every path below is unchanged, so only the address and key in
+> **Connection** changed. Differences from the old Amazon Linux box: nginx runs as `www-data` (there
+> is no `nginx` user), and nginx 1.24 needs `listen 443 ssl http2;` instead of a separate `http2 on;`.
+> The old AWS server (44.245.34.75) is being retired. "EC2" below just means the server.
+
 EC2 layout:
 - Flask app: `/home/ec2-user/collectedworks21` (proxied at `127.0.0.1:5000`)
 - React build: `/usr/share/nginx/html` (served by nginx; `/api/*` proxies to Flask, everything else falls back to `index.html`)
@@ -25,8 +33,10 @@ Every command below assumes these env vars are set in your shell.
 Defined once so the IP and key path aren't hard-coded in every example.
 
 ```bash
-export EC2=ec2-user@44.245.34.75
-export PEM=/Users/vbamba/Projects/aws-ssh-keys/ewcc.pem
+export EC2=ec2-user@20.230.164.3          # Azure VM ask-collectedworks (was 44.245.34.75 on AWS)
+export PEM=/Users/vbamba/Projects/aws-ssh-keys/azure-ask   # (was ewcc.pem)
+# SSH is allowed only from the admin's home IP (Azure NSG rule allow-ssh-admin). If ssh times out,
+# the home IP has probably changed: update that rule first.
 
 # Convenience — keeps subsequent ssh/rsync calls readable
 alias ssh-ec2='ssh -i "$PEM" "$EC2"'
@@ -703,8 +713,8 @@ block at a different hostname so the two sites stay independent.
 
 | Hostname | DNS | Behavior |
 | --- | --- | --- |
-| `savitri.thesunlitpath.in` | A → 44.245.34.75 | Canonical. Serves `savitri-wiki/` statically. |
-| `savitri.collectedworksofsriaurobindo.com` | A → 44.245.34.75 | 301 → `https://savitri.thesunlitpath.in$request_uri` |
+| `savitri.thesunlitpath.in` | A → 20.230.164.3 (Azure; was 44.245.34.75 until 2026-12-13) | Canonical. Serves `savitri-wiki/` statically. |
+| `savitri.collectedworksofsriaurobindo.com` | **no DNS record** (found missing 2026-12-13) | 301 → `https://savitri.thesunlitpath.in$request_uri` once a record exists |
 | `ask.collectedworksofsriaurobindo.com` | unchanged | Existing app. **No** "Savitri Study" link in nav (env var unset in `.env.production`). |
 
 Why redirect instead of dual-serving: one canonical URL avoids duplicate-
@@ -715,11 +725,11 @@ error), which is why it gets an A record rather than a bare CNAME.
 
 ### 8.1. DNS (do this first, at the registrar)
 
-Both records point to the EC2 elastic IP:
+Both records point to the server's static IP:
 
 ```
-savitri.thesunlitpath.in.                  A   44.245.34.75
-savitri.collectedworksofsriaurobindo.com.  A   44.245.34.75
+savitri.thesunlitpath.in.                  A   20.230.164.3
+savitri.collectedworksofsriaurobindo.com.  A   20.230.164.3
 ```
 
 Wait until both resolve before requesting certs:
@@ -727,7 +737,7 @@ Wait until both resolve before requesting certs:
 ```bash
 dig +short savitri.thesunlitpath.in
 dig +short savitri.collectedworksofsriaurobindo.com
-# both should return 44.245.34.75
+# both should return 20.230.164.3
 ```
 
 ### 8.2. Push the static content
@@ -742,7 +752,7 @@ rsync -avz --delete "${RSYNC_SSH[@]}" \
 ssh -i "$PEM" "$EC2" '
   sudo mkdir -p /usr/share/nginx/savitri-wiki
   sudo rsync -a --delete /home/ec2-user/savitri-wiki/ /usr/share/nginx/savitri-wiki/
-  sudo chown -R nginx:nginx /usr/share/nginx/savitri-wiki
+  sudo chown -R root:root /usr/share/nginx/savitri-wiki   # was nginx:nginx; Ubuntu has no nginx user
   sudo find /usr/share/nginx/savitri-wiki -type d -exec chmod 755 {} \;
   sudo find /usr/share/nginx/savitri-wiki -type f -exec chmod 644 {} \;
 '
@@ -818,7 +828,7 @@ ssh -i "$PEM" "$EC2" '
 ```
 
 Then once `dig +short savitri.collectedworksofsriaurobindo.com` returns
-`44.245.34.75`, expand the existing cert to cover the redirect host:
+the server's IP (`20.230.164.3` since 2026-12-13), expand the existing cert to cover the redirect host:
 
 ```bash
 ssh -i "$PEM" "$EC2" '

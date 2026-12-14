@@ -7,8 +7,10 @@
 # deploys are backend-only and a full React build adds ~30s.
 #
 # Usage:
-#   export EC2=ec2-user@44.245.34.75
-#   export PEM=/Users/vbamba/Projects/aws-ssh-keys/ewcc.pem
+#   # CHANGED (2026-12-13): was ec2-user@44.245.34.75 + ewcc.pem (AWS). Now the Azure VM
+#   # ask-collectedworks; same ec2-user login and paths. See docs/DEPLOY.md "Connection".
+#   export EC2=ec2-user@20.230.164.3
+#   export PEM=/Users/vbamba/Projects/aws-ssh-keys/azure-ask
 #   backend/scripts/helpers/deploy_to_ec2.sh <TAG> [--frontend]
 #
 # Examples:
@@ -51,8 +53,9 @@ if [[ -z "$TAG" ]]; then
   echo "ERROR: TAG arg required. e.g. $0 release-$(date +%Y-%m-%d) [--frontend]" >&2
   exit 64
 fi
-: "${EC2:?ERROR: \$EC2 must be set, e.g. ec2-user@44.245.34.75}"
-: "${PEM:?ERROR: \$PEM must be set, path to your ewcc.pem}"
+# CHANGED (2026-12-13): example address/key updated for the Azure VM (was 44.245.34.75 / ewcc.pem).
+: "${EC2:?ERROR: \$EC2 must be set, e.g. ec2-user@20.230.164.3}"
+: "${PEM:?ERROR: \$PEM must be set, path to your azure-ask key}"
 [[ -r "$PEM" ]] || { echo "ERROR: PEM not readable: $PEM" >&2; exit 66; }
 
 REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"

@@ -3,8 +3,10 @@
 # See docs/DEPLOY.md § 8 for the full runbook.
 set -euo pipefail
 
-EC2="${EC2:-ec2-user@44.245.34.75}"
-PEM="${PEM:-/Users/vbamba/Projects/aws-ssh-keys/ewcc.pem}"
+# CHANGED (2026-12-13): defaults were ec2-user@44.245.34.75 + ewcc.pem (AWS EC2). Savitri Study
+# moved to the Azure VM ask-collectedworks; the login user is still ec2-user so paths are unchanged.
+EC2="${EC2:-ec2-user@20.230.164.3}"
+PEM="${PEM:-/Users/vbamba/Projects/aws-ssh-keys/azure-ask}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$REPO_ROOT/savitri-wiki/"
 BUILD="$REPO_ROOT/savitri-wiki-build/"
@@ -27,7 +29,10 @@ echo "[3/4] sync to nginx root + fix perms"
 ssh -i "$PEM" "$EC2" '
   set -e
   sudo rsync -a --delete /home/ec2-user/savitri-wiki/ /usr/share/nginx/savitri-wiki/
-  sudo chown -R nginx:nginx /usr/share/nginx/savitri-wiki
+  # CHANGED (2026-12-13): was nginx:nginx. The Azure VM runs Ubuntu, which has no "nginx" user
+  # (nginx runs as www-data), so the old chown would abort the deploy. root-owned + 644/755 below
+  # is all nginx needs to serve the files.
+  sudo chown -R root:root /usr/share/nginx/savitri-wiki
   sudo find /usr/share/nginx/savitri-wiki -type d -exec chmod 755 {} \;
   sudo find /usr/share/nginx/savitri-wiki -type f -exec chmod 644 {} \;
 '
