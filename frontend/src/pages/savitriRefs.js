@@ -31,10 +31,20 @@ export const lineLink = (ref, line, origin = '') =>
 export const withReference = (text, ref, first, last, origin) =>
   `${text}\n— Savitri, ${ref.label}, ${lineRangeLabel(first, last)}\n${lineLink(ref, first, origin)}`;
 
+// NEW (2026-12-13): chain-link icon (Bootstrap Icons "link-45deg").
+const LINK_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">' +
+  '<path d="M4.715 6.542 3.343 7.914a3 3 0 1 0 4.243 4.243l1.828-1.829A3 3 0 0 0 8.586 5.5L8 6.086a1 1 0 0 0-.154.199 2 2 0 0 1 .861 3.337L6.88 11.45a2 2 0 1 1-2.83-2.83l.793-.792a4 4 0 0 1-.128-1.287z"/>' +
+  '<path d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243z"/>' +
+  '</svg>';
+
+// CHANGED (2026-12-13): + a "copy link" button before the copy button, for
+// sharing just the link ("read this") without pasting the verse.
 const refLabelHtml = (ref, first, last) =>
   `<span class="verse-ref"><a href="${lineLink(ref, first)}" data-line="${first}">` +
   `${escapeHtml(ref.label)}, ${lineRangeLabel(first, last)}</a>` +
-  `<button type="button" class="verse-copy" aria-label="Copy verse with reference">${COPY_ICON}</button></span>`;
+  `<button type="button" class="verse-link" aria-label="Copy link to these lines" title="Copy link">${LINK_ICON}</button>` +
+  `<button type="button" class="verse-copy" aria-label="Copy verse with reference" title="Copy verse">${COPY_ICON}</button></span>`;
 
 // Canto HTML: one <p class="verse"> per sentence. Unlike the generic verse
 // path, a sentence is NOT cut at block boundaries — in Savitri those are PDF

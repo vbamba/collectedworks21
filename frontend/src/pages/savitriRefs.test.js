@@ -1,5 +1,6 @@
 // NEW (2026-12-13): Savitri reference labels, copied text, selection → lines.
-import { savitriHtml, verseText, selectedLineRange, withReference, lineRangeLabel } from './savitriRefs';
+// CHANGED (2026-12-13): + lineLink (copy-link-only button).
+import { savitriHtml, verseText, selectedLineRange, withReference, lineRangeLabel, lineLink } from './savitriRefs';
 
 const REF = { book: 1, canto: 1, label: 'Book One, Canto One' };
 const SENTENCE_END_RE = /[.?!][)"'”’]?\s*$/;
@@ -40,6 +41,18 @@ test('canto heading names the book too', () => {
   expect(paras[0].innerHTML).toBe('<i>Book One, Canto One</i>');
   // later unnumbered lines are left as they are
   expect(paras[paras.length - 1].textContent).toBe('END OF CANTO ONE');
+});
+
+// NEW (2026-12-13): each label has a copy-link button and a copy-verse
+// button, and neither leaks into copied verse text.
+test('each label has a copy-link and a copy-verse button', () => {
+  const root = render();
+  root.querySelectorAll('.verse-ref').forEach(ref => {
+    expect(Array.from(ref.querySelectorAll('button')).map(b => b.className))
+      .toEqual(['verse-link', 'verse-copy']);
+  });
+  expect(verseText(root.querySelectorAll('p.verse')[1])).toBe('IT WAS the hour before the Gods awake.');
+  expect(lineLink(REF, 2, 'https://example.org')).toBe('https://example.org/savitri/1/1/2');
 });
 
 test('copy-button text: verse lines, reference, share link', () => {

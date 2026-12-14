@@ -10,7 +10,8 @@ import { useSearchParams, useParams, Link } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import Mark from 'mark.js';
 // NEW (2026-12-13): Savitri Book/Canto/Line reference labels, copy + share links.
-import { savitriHtml, verseText, selectedLineRange, withReference } from './savitriRefs';
+// CHANGED (2026-12-13): + lineLink, for the copy-link-only button.
+import { savitriHtml, verseText, selectedLineRange, withReference, lineLink } from './savitriRefs';
 const MarkClass = Mark.default || Mark;
 
 // Stop-words (same as backend)
@@ -560,6 +561,17 @@ const ChapterPage = () => {
   // moves to ?line=N in place, without a round trip through the redirect.
   const onContentClick = (e) => {
     if (!savitriRef) return;
+    // NEW (2026-12-13): the link button copies only the share link to the
+    // sentence's first line, e.g. https://…/savitri/1/1/10.
+    const linkBtn = e.target.closest('.verse-link');
+    if (linkBtn) {
+      const first = Number(linkBtn.closest('.verse-ref').querySelector('a').dataset.line);
+      navigator.clipboard.writeText(lineLink(savitriRef, first, window.location.origin)).then(() => {
+        linkBtn.classList.add('copied');
+        setTimeout(() => linkBtn.classList.remove('copied'), 1500);
+      });
+      return;
+    }
     const btn = e.target.closest('.verse-copy');
     if (btn) {
       const para = btn.closest('p');
@@ -634,10 +646,13 @@ const ChapterPage = () => {
         .chapter-content .verse-ref { display: block; text-align: right; font-size: 0.8rem; line-height: 1.5; color: #8a7b61; margin-top: 0.15rem; white-space: nowrap; }
         .chapter-content .verse-ref a { color: inherit; text-decoration: none; }
         .chapter-content .verse-ref a:hover { color: #9a6b1f; text-decoration: underline; }
-        .chapter-content .verse-copy { border: 0; background: none; padding: 0 0 0 0.4rem; color: inherit; cursor: pointer; vertical-align: -1px; }
-        .chapter-content .verse-copy:hover { color: #9a6b1f; }
-        .chapter-content .verse-copy.copied svg { display: none; }
+        /* CHANGED (2026-12-13): .verse-link (copy link only) shares the copy
+           button's look; its confirmation says what was copied. */
+        .chapter-content .verse-copy, .chapter-content .verse-link { border: 0; background: none; padding: 0 0 0 0.4rem; color: inherit; cursor: pointer; vertical-align: -1px; }
+        .chapter-content .verse-copy:hover, .chapter-content .verse-link:hover { color: #9a6b1f; }
+        .chapter-content .verse-copy.copied svg, .chapter-content .verse-link.copied svg { display: none; }
         .chapter-content .verse-copy.copied::after { content: '✓ Copied'; }
+        .chapter-content .verse-link.copied::after { content: '✓ Link copied'; }
         @media (min-width: 1200px) {
           .chapter-content .verse-ref { position: absolute; left: calc(100% + 1.5rem); bottom: 0; margin: 0; text-align: left; line-height: 1.97rem; }
         }
