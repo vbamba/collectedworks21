@@ -427,6 +427,39 @@ curl -sI "$H/savitri/1/1/10" | grep -iE '^(HTTP|location)'
 curl -sI "$H/savitri/8/1/1" | head -1    # 404 — Book Eight has only Canto Three
 ```
 
+## 2.5f. nginx — browsers recheck HTML pages (no stale pages after a deploy)
+
+<!-- NEW (2026-12-14) -->
+After a deploy, readers kept seeing the old page until they did a hard refresh. The
+HTML went out with no `Cache-Control`, so browsers guessed how long to reuse their
+saved copy (about a tenth of the page's age — weeks for Savitri Study, days for
+ask.). `no-cache` makes the browser ask every time; an unchanged page comes back as a
+quick `304 Not Modified` (ETag), so it costs almost nothing. Only HTML is affected:
+JS/CSS file names change with every build, and the API sets its own headers.
+
+`/etc/nginx/conf.d/00-html-cache.conf` (http level, shared by both sites):
+```nginx
+map $sent_http_content_type $cw_html_cache_control {
+    ~^text/html  "no-cache";
+    default      "";          # empty = header not sent
+}
+```
+Plus one line in the 443 server block of `ask.collectedworks.conf` (next to the
+`site-security.conf` include) and in the `savitri.thesunlitpath.in` block of
+`savitri.conf`:
+```nginx
+add_header Cache-Control $cw_html_cache_control;
+```
+Server-level `add_header` is inherited only by locations with no `add_header` of their
+own — true for every page-serving location in both files today. If you add one to a
+location that serves HTML, repeat this line there.
+
+Verify:
+```bash
+curl -sI https://savitri.thesunlitpath.in/ | grep -i cache-control                  # no-cache
+curl -sI https://ask.collectedworksofsriaurobindo.com/ | grep -i cache-control      # no-cache
+```
+
 ## 3. Data assets — `chapters.db` and `out_chapters/`
 
 Both are `.gitignore`d and ship out-of-band. Any schema change to
