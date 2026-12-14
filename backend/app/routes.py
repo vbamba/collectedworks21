@@ -1260,6 +1260,63 @@ def _trim_heading_to_toc(heading: str, toc_title: str) -> str:
     return ''
 
 
+# NEW (2026-12-14): join a heading's printed lines for <title> (BACKLOG.md § F).
+# Google showed "Chapter One The Mind and Other Levels of Being": the line
+# break between label and name became a bare space. Only two cases are
+# punctuated, because most other breaks are one title wrapped onto two lines
+# ("Indira Gandhi's / Tribute to the Mother"), where a colon would garble it:
+#   - after a label line ("Chapter One", "APPENDIX II", "Act I", "I") → ": "
+#   - before a closing date ("1872–1893", "Circa 1912")              → ", "
+# Everything else gets the plain space it had before.
+_NUMBER_WORDS = ('one two three four five six seven eight nine ten eleven twelve thirteen '
+                 'fourteen fifteen sixteen seventeen eighteen nineteen twenty').split()
+# Label words and number words in any case; Roman numerals in capitals only,
+# so a word like "Civil" is never taken for one.
+_HEADING_LABEL_RX = re.compile(
+    r'^(?:((?i:chapter|section|part|book|act|scene|appendix|canto|introduction|epilogue|prologue))'
+    r'(?: (\d+|[IVXLC]+|(?i:' + '|'.join(_NUMBER_WORDS) + r')))?|[IVXLC]+)\.?$')
+_LETTER_SPACED_RX = re.compile(r'^(?:[A-Z] ){3,}[A-Z]\b')   # "C H A P T E R 1"
+_DATE_LINE_RX = re.compile(r'^(?:\d{4}\b|Circa \d)')
+# "...October" / "1926" is one date: a plain space, no comma.
+_ENDS_IN_MONTH_RX = re.compile(r'(?:January|February|March|April|May|June|July|August|'
+                               r'September|October|November|December)$')
+
+
+def _heading_label(line: str) -> str:
+    """'APPENDIX II' → 'Appendix II', 'Chapter I.' → 'Chapter I'; '' if not a label."""
+    line = _LETTER_SPACED_RX.sub(lambda m: m.group(0).replace(' ', ''), line)
+    m = _HEADING_LABEL_RX.match(line)
+    if not m:
+        return ''
+    if not m.group(1):
+        return line.rstrip('.')                 # bare Roman numeral
+    words = line.rstrip('.').split()
+    words[0] = words[0].capitalize()
+    if len(words) > 1 and words[1].lower() in _NUMBER_WORDS:
+        words[1] = words[1].capitalize()
+    return ' '.join(words)
+
+
+def _join_heading_lines(heading: str) -> str:
+    """'Chapter One\\nThe Mind…' → 'Chapter One: The Mind…' (see above)."""
+    lines = [_WS_RX.sub(' ', l).strip() for l in (heading or '').split('\n')]
+    lines = [l for l in lines if l]
+    if not lines:
+        return ''
+    if len(lines) == 1:
+        return lines[0]
+    out = _heading_label(lines[0]) or lines[0]
+    for prev, line in zip(lines, lines[1:]):
+        label = _heading_label(prev)
+        if label and not _DATE_LINE_RX.match(line):
+            out += ': ' + (_heading_label(line) or line)
+        elif _DATE_LINE_RX.match(line) and not prev.endswith(',') and not _ENDS_IN_MONTH_RX.search(prev):
+            out += ', ' + line
+        else:
+            out += ' ' + line
+    return out
+
+
 def _seo_heading(section_filename: str, chap_heading: str, sibling_filenames: List[str],
                  body_start: str = '') -> str:
     """
@@ -1279,7 +1336,9 @@ def _seo_heading(section_filename: str, chap_heading: str, sibling_filenames: Li
     """
     toc = _toc_title_from_filename(section_filename)
     plain_heading = _WS_RX.sub(' ', _TAG_RX.sub('', chap_heading or '')).strip()
-    title = (_trim_heading_to_toc(body_start, toc)
+    # CHANGED (2026-12-14): body_start now keeps its line breaks, and
+    # _join_heading_lines punctuates them (BACKLOG.md § F).
+    title = (_join_heading_lines(_trim_heading_to_toc(body_start, toc))
              or _trim_heading_to_toc(plain_heading, toc)
              or toc
              or plain_heading)
@@ -1299,8 +1358,11 @@ def _seo_heading(section_filename: str, chap_heading: str, sibling_filenames: Li
 # showed "Canto Two The Adoration of the Divine Mother" — with no book, though
 # every book has a Canto Two. Cantos take the reader's own reference label;
 # book and part pages get a colon and normal capitals.
-_SAVITRI_CANTO_TITLE_RX = re.compile(r'^(?:Canto [A-Z][a-z]+|Epilogue) (.+)$')
-_SAVITRI_PART_TITLE_RX = re.compile(r'^(BOOK|PART) ([A-Z]+) (.+)$')
+# CHANGED (2026-12-14): ':?' and either case — _join_heading_lines now hands
+# these over already punctuated ("Canto Two: The…", "Part One: BOOKS I–III").
+_SAVITRI_CANTO_TITLE_RX = re.compile(r'^(?:Canto [A-Z][a-z]+|Epilogue):? (.+)$')
+# Not "Book One - The Book of…" (the /books/ list's file-name form): already fine.
+_SAVITRI_PART_TITLE_RX = re.compile(r'^(BOOK|PART|Book|Part) ([A-Za-z]+):? ([^-].*)$')
 
 
 def _savitri_title(title: str, sref) -> str:
@@ -1562,7 +1624,10 @@ def _render_chapter_template(collection: str, book: str, section: str):
     seo_heading = _seo_heading(
         section, chap_heading, sections,
         # Opening of the chapter text, where the punctuated chapter name lives.
-        body_start=chapter_text[:300],
+        # CHANGED (2026-12-14): with its line breaks kept (tags and runs of
+        # spaces still dropped), so the heading's printed lines can be joined
+        # with the right punctuation — see _join_heading_lines.
+        body_start=re.sub(r'[ \t]+', ' ', _TAG_RX.sub('', raw)).strip()[:300],
     )
     # NEW (2026-12-14): "Book Three, Canto Two: …" — see _savitri_title.
     if collection == savitri_lines.COLLECTION and book_slug == savitri_lines.BOOK_SLUG:
