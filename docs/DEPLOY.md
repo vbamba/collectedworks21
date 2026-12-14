@@ -395,6 +395,38 @@ curl -s -A "Mozilla/5.0" "$H/books/sriaurobindo/vedic-and-philological-studies" 
 curl -s -A Googlebot "$H/" | grep -c 'href="/books/'   # 108 book indexes
 ```
 
+## 2.5e. nginx — `/savitri/` line share links
+
+<!-- NEW (2026-12-13) -->
+When a reader copies Savitri lines (copy icon or plain select-and-copy), the
+clipboard text ends with a reference and link like
+`— Savitri, Book One, Canto One, Lines 10–15` +
+`https://ask.collectedworksofsriaurobindo.com/savitri/1/1/10`. Whoever opens that
+link (from WhatsApp, email, …) must land on those lines. Flask
+(`savitri_line_link`) resolves book/canto to the canto's current `/read/` slug
+and 302s there with `?line=10`; the reader then scrolls to and highlights the
+sentence. The link names the canto by number, so it keeps working when a
+re-split changes slugs.
+
+Without this block nginx hands `/savitri/…` to the React app, which has no such
+route: a blank page. Served to every user-agent (same shape as `/books/`):
+
+```nginx
+location ^~ /savitri/ {
+    limit_req zone=pages burst=30 nodelay;
+    limit_conn perip 20;
+    proxy_pass http://127.0.0.1:5000;
+}
+```
+
+Verify:
+```bash
+H=https://ask.collectedworksofsriaurobindo.com
+curl -sI "$H/savitri/1/1/10" | grep -iE '^(HTTP|location)'
+# expect: HTTP/2 302 + location: /read/sriaurobindo/savitri/canto-one-the-symbol-dawn?line=10
+curl -sI "$H/savitri/8/1/1" | head -1    # 404 — Book Eight has only Canto Three
+```
+
 ## 3. Data assets — `chapters.db` and `out_chapters/`
 
 Both are `.gitignore`d and ship out-of-band. Any schema change to

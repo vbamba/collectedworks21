@@ -9,6 +9,8 @@ import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 're
 import { useSearchParams, useParams, Link } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import Mark from 'mark.js';
+// NEW (2026-12-13): Savitri Book/Canto/Line reference labels, copy + share links.
+import { savitriHtml, verseText, selectedLineRange, withReference } from './savitriRefs';
 const MarkClass = Mark.default || Mark;
 
 // Stop-words (same as backend)
@@ -92,7 +94,9 @@ function variantPattern(word) {
 }
 
 const ChapterPage = () => {
-  const [searchParams]    = useSearchParams();
+  // CHANGED (2026-12-13): + setSearchParams — clicking a Savitri line label
+  // moves to ?line=N in place.
+  const [searchParams, setSearchParams] = useSearchParams();
   // CHANGED: useParams returns {} when the matched route has no path params
   // (i.e. the /chapter route), and {collection, bookSlug, slug} on the new
   // /read/:collection/:bookSlug/:slug route. slugMode picks the data flow.
@@ -113,6 +117,9 @@ const ChapterPage = () => {
   const slug               = slugMode ? routeParams.slug : '';
   const phrase             = (searchParams.get('query') || '').trim();
   const resultType         = (searchParams.get('result_type') || 'all').toLowerCase(); // NEW
+  // NEW (2026-12-13): Savitri line to scroll to and highlight (from a
+  // /savitri/<book>/<canto>/<line> share link, or a label click).
+  const targetLine         = parseInt(searchParams.get('line') || '', 10) || 0;
 
   const [blocks, setBlocks]         = useState([]);
   const [bookTitle, setBookTitle]   = useState('');
@@ -145,6 +152,8 @@ const ChapterPage = () => {
   // a space so the browser handles word-wrap. Default true keeps old prose
   // behavior if an older backend returns no flag.
   const [reflowed, setReflowed]     = useState(true);
+  // NEW (2026-12-13): {book, canto, label} for a Savitri canto, else null.
+  const [savitriRef, setSavitriRef] = useState(null);
   const [error, setError]           = useState('');
   const contentRef                  = useRef(null);
 
@@ -200,6 +209,8 @@ const ChapterPage = () => {
         // CHANGED (2026-04-20): pick up reflow flag (backend /api/chapter).
         // Default true preserves prior prose behavior if the field is missing.
         setReflowed(data.reflowed !== false);
+        // NEW (2026-12-13): Savitri canto reference (null for other books).
+        setSavitriRef(data.savitri || null);
       })
       .catch(err => setError(err.message));
   }, [slugMode, collection, bookFolder, sectionFilename, bookSlug, slug]);
@@ -227,6 +238,15 @@ const ChapterPage = () => {
   // bookFolder/bookSlug would also work but require knowing both URL forms.
   const splitSavitriSentences = bookTitle === 'Savitri' && !reflowed;
   const htmlContent = useMemo(() => {
+    // NEW (2026-12-13): numbered Savitri cantos render through savitriHtml —
+    // same one-paragraph-per-sentence layout, plus a Book/Canto/Lines label
+    // and copy button on each sentence.
+    if (splitSavitriSentences && savitriRef) {
+      return savitriHtml(blocks, savitriRef, {
+        sanitize: html => DOMPurify.sanitize(html),
+        sentenceEnd: SENTENCE_END_RE,
+      });
+    }
     const lineJoin = reflowed ? ' ' : '<br/>';
     return blocks.map(blk => {
       if (blk.type === 'hr') return '<hr/>';
@@ -268,7 +288,7 @@ const ChapterPage = () => {
         return `<p${cls}>${DOMPurify.sanitize(g.join(lineJoin))}</p>`;
       }).join('');
     }).join('');
-  }, [blocks, reflowed, splitSavitriSentences]);
+  }, [blocks, reflowed, splitSavitriSentences, savitriRef]);
 
   // Highlight & scroll
   useLayoutEffect(() => {
@@ -297,6 +317,10 @@ const ChapterPage = () => {
           ignorePunctuation: ":;.,–—()[]'\"-_\u2018\u2019\u201C\u201D\u02BC\u201B".split(''),
           diacritics: true,
           ignoreJoiners: true,
+          // NEW (2026-12-13): never match inside Savitri reference labels, and
+          // leave them out of the text mark.js matches against, so a phrase
+          // that runs across two sentences still matches.
+          exclude: ['.verse-ref', '.verse-ref *'],
         };
 
         if (resultType === 'exact') {
@@ -517,6 +541,59 @@ const ChapterPage = () => {
     });
   }, [htmlContent, phrase, resultType]);
 
+  // NEW (2026-12-13): ?line=N — scroll to and softly highlight the Savitri
+  // sentence that holds line N.
+  useEffect(() => {
+    const ctx = contentRef.current;
+    if (!ctx || !htmlContent || !targetLine) return;
+    const marker = ctx.querySelector(`.ln[data-n="${targetLine}"]`);
+    if (!marker) return;
+    ctx.querySelectorAll('.line-target').forEach(el => el.classList.remove('line-target'));
+    const para = marker.closest('p');
+    para.classList.add('line-target');
+    para.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [htmlContent, targetLine]);
+
+  // NEW (2026-12-13): Savitri label clicks. The copy button copies the
+  // sentence with its reference and share link; the label itself is a real
+  // /savitri/... link (right-click → copy link works) but a plain click just
+  // moves to ?line=N in place, without a round trip through the redirect.
+  const onContentClick = (e) => {
+    if (!savitriRef) return;
+    const btn = e.target.closest('.verse-copy');
+    if (btn) {
+      const para = btn.closest('p');
+      const nums = Array.from(para.querySelectorAll('.ln')).map(m => Number(m.dataset.n));
+      const text = withReference(verseText(para), savitriRef, nums[0], nums[nums.length - 1],
+                                 window.location.origin);
+      navigator.clipboard.writeText(text).then(() => {
+        btn.classList.add('copied');
+        setTimeout(() => btn.classList.remove('copied'), 1500);
+      });
+      return;
+    }
+    const link = e.target.closest('.verse-ref a');
+    if (link && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+      e.preventDefault();
+      setSearchParams({ line: link.dataset.line });
+    }
+  };
+
+  // NEW (2026-12-13): a free-hand copy of Savitri lines carries the
+  // reference and share link too, e.g. "— Savitri, Book One, Canto One,
+  // Lines 10–15". Copies that touch no numbered line are left alone.
+  const onContentCopy = (e) => {
+    if (!savitriRef) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    const lines = selectedLineRange(range, contentRef.current);
+    if (!lines) return;
+    e.clipboardData.setData('text/plain', withReference(
+      verseText(range.cloneContents()), savitriRef, lines[0], lines[1], window.location.origin));
+    e.preventDefault();
+  };
+
   if (error) return <div className="alert alert-danger">{error}</div>;
   if (!blocks.length) return <div>Loading…</div>;
 
@@ -549,6 +626,22 @@ const ChapterPage = () => {
            (<br/>-joined). Left-align and drop hyphenation — justified verse
            with hyphens mangles the meter. */
         .chapter-content p.verse { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+        /* NEW (2026-12-13): Savitri reference label + copy button per sentence.
+           Narrow screens: small, right-aligned under the sentence. Wide
+           screens (≥1200px, where the 70ch column leaves room): in the right
+           margin, level with the sentence's last line. */
+        .chapter-content p.verse { position: relative; }
+        .chapter-content .verse-ref { display: block; text-align: right; font-size: 0.8rem; line-height: 1.5; color: #8a7b61; margin-top: 0.15rem; white-space: nowrap; }
+        .chapter-content .verse-ref a { color: inherit; text-decoration: none; }
+        .chapter-content .verse-ref a:hover { color: #9a6b1f; text-decoration: underline; }
+        .chapter-content .verse-copy { border: 0; background: none; padding: 0 0 0 0.4rem; color: inherit; cursor: pointer; vertical-align: -1px; }
+        .chapter-content .verse-copy:hover { color: #9a6b1f; }
+        .chapter-content .verse-copy.copied svg { display: none; }
+        .chapter-content .verse-copy.copied::after { content: '✓ Copied'; }
+        @media (min-width: 1200px) {
+          .chapter-content .verse-ref { position: absolute; left: calc(100% + 1.5rem); bottom: 0; margin: 0; text-align: left; line-height: 1.97rem; }
+        }
+        .chapter-content p.line-target { background: #f6e7c1; box-shadow: 0 0 0 0.5rem #f6e7c1; border-radius: 2px; }
       `}</style>
 
       <div className="chapter-wrapper container">
@@ -635,6 +728,9 @@ const ChapterPage = () => {
         <div
           ref={contentRef}
           className="chapter-content"
+          // NEW (2026-12-13): Savitri reference labels — see handlers above.
+          onClick={onContentClick}
+          onCopy={onContentCopy}
           dangerouslySetInnerHTML={{ __html: htmlContent }}
         />
       </div>

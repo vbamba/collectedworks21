@@ -27,6 +27,9 @@ import nltk
 # text search helpers
 # CHANGED (2026-07-15): + search_near — new proximity tier between exact and all-words
 from scripts.text_search import search_phrase, search_near, search_all_words, search_any_words, STOPWORDS
+# NEW (2026-12-13): Savitri Book / Canto / Line references (reader labels,
+# search-result labels, /savitri/<book>/<canto>/<line> share links).
+from app import savitri_lines
 
 # NLTK data path (unchanged)
 nltk.data.path.append('/Users/vbamba/nltk_data')
@@ -837,6 +840,18 @@ def text_search_api():
                     query=q,
                     result_type=r.get('result_type', 'all'),
                 )
+            # NEW (2026-12-13): "Book One, Canto One, Line 15" on Savitri hits —
+            # the line holding the snippet's first highlighted match. Omitted
+            # when the canto or the line can't be resolved.
+            if r['collection_folder'] == savitri_lines.COLLECTION:
+                sref = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0].get(
+                    (r['book_folder'], r['section_filename']))
+                line_no = sref and savitri_lines.line_for_snippet(sref['path'], r.get('snippet') or '')
+                if line_no:
+                    r['savitri_ref'] = {
+                        'label': f"{sref['label']}, Line {line_no}",
+                        'url': f"/savitri/{sref['book']}/{sref['canto']}/{line_no}",
+                    }
             enriched.append(r)
 
         group_counts = {}
@@ -1861,6 +1876,15 @@ def get_chapter():
         app_logger.debug("Reflow DECISION (SPA): do_reflow=%s for %s / %s / %s (mode=%s)",
                          do_reflow, collection, book, section, REFLOW_MODE)
 
+    # NEW (2026-12-13): Savitri canto? (drives line numbering below). Looked
+    # up before the block loop because it also switches off subheading
+    # detection: Savitri cantos have no subheadings, and the heuristic was
+    # turning four verse lines (e.g. I.4 "Who are overseers of Fate and Chance
+    # and Will") into bold headings and knocking the line count off by one.
+    sref = None
+    if collection == savitri_lines.COLLECTION and not do_reflow:
+        sref = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0].get((book, section))
+
     blocks = []
     raw_blocks = re.split(r'\n\s*\n+', raw)
 
@@ -1881,7 +1905,9 @@ def get_chapter():
             # Without this, ChapterPage.jsx receives the heading glued to the
             # next paragraph and renders e.g. "The Teaching of the GitaThis
             # world is as the Gita describes it…".
-            for kind2, sub_lines2 in _split_block_on_subheadings(sub_lines):
+            # CHANGED (2026-12-13): not for Savitri cantos — see `sref` above.
+            sub_blocks = [('lines', sub_lines)] if sref else _split_block_on_subheadings(sub_lines)
+            for kind2, sub_lines2 in sub_blocks:
                 if kind2 == 'subheading':
                     blocks.append({'type': 'subheading', 'text': sub_lines2[0]})
                     continue
@@ -1914,6 +1940,15 @@ def get_chapter():
                             for part in _BR_SPLIT_RE.split(nline):
                                 wrapped.extend(textwrap.wrap(part, width=100) or [''])
                         blocks.append({'type':'lines','lines':wrapped})
+
+    # NEW (2026-12-13): Savitri cantos get per-line numbers (`nums` on each
+    # 'lines' block) plus the canto's Book/Canto label, so the reader can show
+    # and copy "Book One, Canto One, Lines 10–15". Verse only (sref is None
+    # under a forced reflow, which merges lines).
+    savitri_ref = None
+    if sref:
+        savitri_lines.number_blocks(blocks, raw)
+        savitri_ref = {k: sref[k] for k in ('book', 'canto', 'label')}
 
     # nav + title
     # CHANGED (b.5): pull parent_toc_title alongside section_filename so we can
@@ -2015,7 +2050,26 @@ def get_chapter():
         # When reflowed=False the frontend must keep per-line breaks (<br/>);
         # when True it can join with spaces so the browser word-wraps prose.
         'reflowed': do_reflow,
+        # NEW (2026-12-13): {book, canto, label} for Savitri cantos, else null.
+        'savitri': savitri_ref,
     }), 200
+
+
+# NEW (2026-12-13): stable share link for a Savitri line, e.g. /savitri/1/1/10
+# = Book One, Canto One, line 10. Copied verses carry this URL. Chapter slugs
+# shift on re-splits, so the link names the canto by number and is resolved
+# here; 302 (not 301) because the slug it lands on may change. The reader
+# scrolls to and highlights the sentence holding `line`.
+# nginx must send /savitri/ to Flask for every user-agent (DEPLOY.md § 2.5e).
+@main.route('/savitri/<int:book>/<int:canto>/<int:line>', methods=['GET'])
+def savitri_line_link(book, canto, line):
+    sref = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[1].get((book, canto))
+    if not sref:
+        abort(404, "No such Savitri book and canto")
+    return redirect(url_for('main.chapter_by_slug_page',
+                            collection=savitri_lines.COLLECTION,
+                            book_slug=savitri_lines.BOOK_SLUG,
+                            slug=sref['slug'], line=line), code=302)
 
 # ──────────────────────────────────────────────────────────────────────
 # NEW (b.3): slug-based chapter lookup

@@ -51,6 +51,7 @@ const TextResultCard = ({
     book_slug,              // NEW (b.4): exposed in case SPA route needs it later
     slug,                   // NEW (b.4): exposed in case SPA route needs it later
     parent_toc_title,       // CHANGED (b.5): journal sub-section breadcrumb from Pass-3; '' for TOC-level entries
+    savitri_ref,            // NEW (2026-12-13): {label: "Book One, Canto One, Line 15", url} on Savitri hits
     result_type,
     pdf_file,               // optional – legacy
     pdf_url,                // optional – preferred from backend
@@ -228,6 +229,14 @@ const TextResultCard = ({
         {breadcrumb && (
           <div className="text-muted small fst-italic mb-2">
             {breadcrumb}
+          </div>
+        )}
+
+        {/* NEW (2026-12-13): where in Savitri the match is — the line
+            holding the snippet's first highlighted word. */}
+        {savitri_ref && (
+          <div className="small mb-2" style={{ color: '#8a7b61' }}>
+            {savitri_ref.label}
           </div>
         )}
 
