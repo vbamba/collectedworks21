@@ -421,6 +421,37 @@ shipping — it changes rendering site-wide, like the 2026-08-13 Agenda change.
 
 ---
 
+## F — Page titles that run two heading lines together (found 2026-12-14)
+
+**Why it matters:** the page title is what Google shows as the blue link.
+A chapter whose heading is printed on two lines ("Chapter One" / "The Mind
+and Other Levels of Being") reaches Google as "Chapter One The Mind and Other
+Levels of Being", which looks broken and is harder to read in results.
+
+**Cause:** `_seo_heading` (routes.py) trims the chapter's opening text to its
+TOC title, and that text has had its line breaks turned into spaces.
+
+**Done for Savitri** (`778eb37`): its 66 pages now read "Book Three, Canto
+Two: The Adoration of the Divine Mother" via `_savitri_title`. Still open:
+the Savitri title page ("Savitri a Legend and a Symbol").
+
+**Open — 179 more titles in 28 books** (`python
+scripts/helpers/title_line_breaks.py` from `backend/` lists them; it checks the raw heading, so it still counts Savitri's 49). Biggest:
+Autobiographical Notes 22, Letters on Yoga IV 21, The Mother's Vision 20,
+Companion to the Secret of the Veda 19, Collected Plays 16, Essays in
+Philosophy and Yoga 12.
+
+**Why no blanket fix:** one separator doesn't suit them all. A colon works for
+most ("Chapter One: The Mind…", "Unity: An open letter", "Act I: Scene 1"), but
+some are a single title wrapped onto two lines and need a plain space ("Sadhana
+through Concentration, / Meditation and Japa"), and some would read wrong
+("The Future Poetry: with: On Quantitative Metre"). Likely rule: add ": " at
+the break unless the line already ends in punctuation or the next line starts
+lower-case, then review the full list by eye before shipping. Letter-spaced
+headings ("C H A P T E R 1") are a separate wart in the same list.
+
+---
+
 ## Rebuild + deploy reference
 
 **Splitter build (local test, no auto-sync):**
