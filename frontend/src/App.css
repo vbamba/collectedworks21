@@ -1,10 +1,53 @@
 /* frontend/src/App.css */
 
 /* Light Mode Styles */
-body {
-  background-color: #ffffff;
+/* CHANGED (2026-12-13): warm parchment background borrowed from savitri.in's
+   default light theme (--sav-bg #f5efdc) — calmer than stark white. Selector
+   is `html body` because bootstrap.min.css is imported after this file and its
+   own `body { background-color: var(--bs-body-bg) }` would otherwise win.
+   White cards and inputs are left as-is; they read as ivory panels on it. */
+html body {
+  background-color: #f5efdc;
   color: #000000;
   transition: background-color 0.3s, color 0.3s;
+}
+
+/* CHANGED (2026-12-13): search-result cards and the page-number buttons were
+   still Bootstrap white on the parchment page. Warm cream (#fbf6e7, a
+   savitri.in panel colour) with a soft tan border keeps them a shade lighter
+   than the page so they still read as cards. Dark mode's own .card rule is
+   more specific and still wins there. */
+html body .card {
+  --bs-card-bg: #fbf6e7;
+  --bs-card-border-color: #e0d5bc;
+}
+html body .pagination {
+  --bs-pagination-bg: #fbf6e7;
+  --bs-pagination-border-color: #e0d5bc;
+  --bs-pagination-disabled-bg: #f5efdc;
+  --bs-pagination-disabled-border-color: #e0d5bc;
+}
+
+/* CHANGED (2026-12-13): form controls on the parchment theme. The search box
+   was stark white, and the "Exact Match" box (Bootstrap's grey
+   .input-group-text) plus its faint-bordered white checkbox blended into the
+   page. Warm off-white fields with a tan border, a deeper cream for the
+   Exact Match box, and a darker checkbox border so it reads clearly. The
+   ticked checkbox keeps Bootstrap's blue (.form-check-input:checked is more
+   specific than the rule below), matching the Search button. */
+html body .form-control,
+html body .form-select {
+  background-color: #fffdf5;
+  border-color: #d8c49e;
+}
+html body .input-group-text {
+  background-color: #f3ead4;
+  border-color: #d8c49e;
+  color: #3f2a18;
+}
+html body .form-check-input {
+  background-color: #fffdf5;
+  border-color: #8a7b61;
 }
 
 /* Dark Mode Styles */

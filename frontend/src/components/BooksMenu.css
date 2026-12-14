@@ -17,7 +17,9 @@
 }
 
 .books-menu-content {
-  background: #fff;
+  /* CHANGED (2026-12-13): warm off-white panel to match the parchment theme
+     (savitri.in palette); was #fff. Greys below moved to warm tans too. */
+  background: #fffdf5;
   border-radius: 8px;
   width: 100%;
   max-width: 560px;
@@ -32,7 +34,7 @@
   display: flex;
   align-items: center;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid #e0d5bc; /* CHANGED (2026-12-13): was #e5e5e5 */
 }
 
 .books-menu-filter {
@@ -58,20 +60,20 @@
   top: 0;
   margin: 0;
   padding: 0.4rem 1rem;
-  background: #f7f7f8;
+  background: #f3ead4; /* CHANGED (2026-12-13): was #f7f7f8 */
   font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #555;
-  border-top: 1px solid #eee;
-  border-bottom: 1px solid #eee;
+  color: #5a4e44; /* CHANGED (2026-12-13): warm grey, was #555 */
+  border-top: 1px solid #e0d5bc; /* CHANGED (2026-12-13): was #eee */
+  border-bottom: 1px solid #e0d5bc;
 }
 
 .books-menu-row {
   display: flex;
   align-items: stretch;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #efe6d2; /* CHANGED (2026-12-13): was #f0f0f0 */
 }
 
 .books-menu-row-main {
@@ -88,7 +90,7 @@
 
 .books-menu-row-main:hover,
 .books-menu-row-main:focus {
-  background: #f4f6fa;
+  background: #f5efdc; /* CHANGED (2026-12-13): parchment hover, was blue-grey #f4f6fa */
   outline: none;
 }
 
@@ -104,13 +106,13 @@
   font-weight: 600;
   color: #6c757d;
   text-decoration: none;
-  border-left: 1px solid #f0f0f0;
+  border-left: 1px solid #efe6d2; /* CHANGED (2026-12-13): was #f0f0f0 */
 }
 
 .books-menu-row-pdf:hover,
 .books-menu-row-pdf:focus {
   color: #0d6efd;
-  background: #f4f6fa;
+  background: #f5efdc; /* CHANGED (2026-12-13): was #f4f6fa */
 }
 
 /* CHANGED: phone-fullscreen. ≤575.98px is Bootstrap's xs/sm boundary

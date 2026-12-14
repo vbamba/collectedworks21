@@ -10,7 +10,10 @@
      consume ~80-100px before the search/content area began. */
   padding-top: 0.25rem;
   padding-bottom: 0.25rem;
-  background-color: #fff;
+  /* CHANGED (2026-12-13): soft cream to sit on the parchment page background
+     (savitri.in's --sav-navbar #f8f2e4); was #fff. Only takes effect because
+     the `bg-white` class was dropped from NavBar.jsx (it sets !important). */
+  background-color: #f8f2e4;
 }
 
 .collected-navbar .navbar-brand {

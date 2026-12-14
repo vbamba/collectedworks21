@@ -38,7 +38,9 @@ export default function NavBar() {
 
   return (
     <>
-      <nav className="navbar navbar-expand-md navbar-light bg-white border-bottom sticky-top collected-navbar">
+      {/* CHANGED (2026-12-13): dropped `bg-white` (Bootstrap sets it !important)
+          so NavBar.css can give the bar the savitri.in-style cream background. */}
+      <nav className="navbar navbar-expand-md navbar-light border-bottom sticky-top collected-navbar">
         <div className="container-fluid px-3">
           <Link to="/" className="navbar-brand" onClick={closeNav}>
             <img
