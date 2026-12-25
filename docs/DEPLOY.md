@@ -7,7 +7,9 @@ Target: `ask.collectedworksofsriaurobindo.com`
 > The login user is still `ec2-user` and every path below is unchanged, so only the address and key in
 > **Connection** changed. Differences from the old Amazon Linux box: nginx runs as `www-data` (there
 > is no `nginx` user), and nginx 1.24 needs `listen 443 ssl http2;` instead of a separate `http2 on;`.
-> The old AWS server (44.245.34.75) is being retired. "EC2" below just means the server.
+> The old AWS server (44.245.34.75) was terminated on 2026-12-24 and its IP released; its final disk
+> snapshot is `snap-026b8bff2fd8c8dd1` (us-west-2). "EC2" below just means the server.
+<!-- CHANGED (2026-12-24): was "is being retired"; the AWS box is now terminated. -->
 
 EC2 layout:
 - Flask app: `/home/ec2-user/collectedworks21` (proxied at `127.0.0.1:5000`)
