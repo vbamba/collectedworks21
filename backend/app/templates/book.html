@@ -22,7 +22,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ book_title }} — Contents</title>
-    <meta name="description" content="All chapters of {{ book_title }}{% if author %} by {{ author }}{% endif %} — Collected Works of Sri Aurobindo and The Mother.">
+    {# CHANGED (2026-12-25): no "by" before "Selected by …" (a compiler, not an author). #}
+    <meta name="description" content="All chapters of {{ book_title }}{% if author %}{{ ', ' if author.startswith('Selected by') else ' by ' }}{{ author }}{% endif %} — Collected Works of Sri Aurobindo and The Mother.">
     <link rel="canonical" href="{{ canonical_url }}">
     <meta property="og:type"        content="website">
     <meta property="og:title"       content="{{ book_title }} — Contents">

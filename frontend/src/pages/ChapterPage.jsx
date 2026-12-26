@@ -133,6 +133,8 @@ const ChapterPage = () => {
 
   const [blocks, setBlocks]         = useState([]);
   const [bookTitle, setBookTitle]   = useState('');
+  // NEW (2026-12-25): author of a disciple's book; '' for all other books.
+  const [author, setAuthor]         = useState('');
   const [prevSection, setPrevSection] = useState(null);
   const [nextSection, setNextSection] = useState(null);
   // CHANGED (2026-04-19): First/Last boundary nav — lets the reader jump to
@@ -204,6 +206,7 @@ const ChapterPage = () => {
       .then(data => {
         setBlocks(data.blocks);
         setBookTitle(data.book_title);
+        setAuthor(data.author || ''); // NEW (2026-12-25)
         setPrevSection(data.prev_section);
         setNextSection(data.next_section);
         // CHANGED (2026-04-19): boundary nav state; backend returns null when
@@ -744,7 +747,11 @@ const ChapterPage = () => {
                 )}
               </div>
 
-              <h1 className="chapter-heading">{bookTitle}</h1>
+              {/* CHANGED (2026-12-25): author under the book title. */}
+              <div className="text-center">
+                <h1 className={`chapter-heading${author ? ' mb-0' : ''}`}>{bookTitle}</h1>
+                {author && <div className="fst-italic text-muted">{author}</div>}
+              </div>
 
               <div className="chapter-nav-side text-end">
                 {nextSection && (

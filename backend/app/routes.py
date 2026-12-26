@@ -450,16 +450,33 @@ for pth, name in [(faiss_index_path, "FAISS index"),
 # which no longer matches the on-disk subfolder slug (kishore-gandhi), so
 # deriving paths from it broke Disciples PDF links. Loaded once at startup;
 # the mapping only changes alongside a rebuild + restart.
+# CHANGED (2026-12-25): the author names shown to readers come from the same
+# file, so correcting a name needs only a restart, not a chapters.db rebuild
+# (the database's author column keeps the name as of the last rebuild).
 try:
     with open(book_mapping_path, 'r', encoding='utf-8') as _f:
-        _PDF_FOLDER_BY_FILE = {
-            fname: info['folder']
-            for fname, info in json.load(_f).items()
-            if info.get('folder')
-        }
+        _book_mapping = json.load(_f)
+    _PDF_FOLDER_BY_FILE = {
+        fname: info['folder']
+        for fname, info in _book_mapping.items()
+        if info.get('folder')
+    }
+    _AUTHOR_BY_FILE = {
+        fname: info['author']
+        for fname, info in _book_mapping.items()
+        if info.get('author')
+    }
 except Exception as _e:
-    app_logger.error("Could not load PDF folder map from book mapping: %s", _e)
+    app_logger.error("Could not load book mapping: %s", _e)
     _PDF_FOLDER_BY_FILE = {}
+    _AUTHOR_BY_FILE = {}
+
+# NEW (2026-12-25): author line for the reading page. Only disciples' books
+# need one (elsewhere the author is Sri Aurobindo or the Mother), and "Various"
+# tells the reader nothing.
+def _byline(collection: str, pdf_fname: str) -> str:
+    author = _AUTHOR_BY_FILE.get(pdf_fname, '')
+    return author if collection == 'disciples' and author != 'Various' else ''
 
 def _pdf_rel_path(collection_folder: str, pdf_fname: str) -> str:
     """Path under pdf/ for a source PDF: <collection>[/<folder tag>]/<file>."""
@@ -1515,7 +1532,8 @@ def _render_chapter_template(collection: str, book: str, section: str):
     # clickable entries — a dead end for the reader.
     cursor = conn.execute(
         """
-        SELECT section_filename, slug, book_slug, book_title, parent_toc_title, non_content
+        SELECT section_filename, slug, book_slug, book_title, parent_toc_title, non_content,
+               pdf_file  -- CHANGED (2026-12-25): to look up the author
         FROM chapters
         WHERE collection_folder = ? AND book_folder = ?
         ORDER BY CAST(chapter AS INTEGER)
@@ -1644,6 +1662,8 @@ def _render_chapter_template(collection: str, book: str, section: str):
     return render_template(
         'chapter.html',
         title=book_title,
+        # NEW (2026-12-25): disciples' books only, '' otherwise — see _byline
+        author=_byline(collection, rows[0][6]) if rows else '',
         chap_heading=chap_heading,
         blocks=blocks,
         collection_folder=collection,
@@ -1856,6 +1876,7 @@ def book_index_page(collection, book_slug):
             -- CHANGED (2026-12-14): + book_folder, to look up Savitri cantos.
             SELECT slug, section_filename, book_title, author, parent_toc_title,
                    non_content, book_folder,
+                   pdf_file,  -- CHANGED (2026-12-25): to look up the author
                    -- Only haul the text back for rows small enough that their
                    -- exact length could matter; anything bigger is comfortably
                    -- past both thresholds, and some chapters run to 200KB.
@@ -1882,7 +1903,7 @@ def book_index_page(collection, book_slug):
     # NEW (2026-12-14): Savitri titles as on the chapter pages (_savitri_title).
     is_savitri = collection == savitri_lines.COLLECTION and book_slug == savitri_lines.BOOK_SLUG
     cantos = savitri_lines.canto_index(str(DB_PATH), str(OUT_BASE))[0] if is_savitri else {}
-    for slug, section_filename, _bt, _au, parent_toc_title, non_content, book_folder, small_text in rows:
+    for slug, section_filename, _bt, _au, parent_toc_title, non_content, book_folder, _pdf, small_text in rows:
         plain_len = (len(_WS_RX.sub(' ', _TAG_RX.sub('', small_text)).strip())
                      if small_text is not None else FRONT_MATTER_MAX_CHARS + 1)
         title = _seo_heading(section_filename, '', siblings)
@@ -1899,7 +1920,8 @@ def book_index_page(collection, book_slug):
         })
 
     book_title = next((r[2] for r in rows if r[2]), book_slug.replace('-', ' ').title())
-    author = next((r[3] for r in rows if r[3]), '')
+    # CHANGED (2026-12-25): name from book_mapping.json; the DB's copy is a fallback.
+    author = _AUTHOR_BY_FILE.get(rows[0][7]) or next((r[3] for r in rows if r[3]), '')
 
     return render_template(
         'book.html',
@@ -2123,7 +2145,8 @@ def get_chapter():
     section_slugs = [r[3] or '' for r in section_rows]        # CHANGED: per-section slug for /read URL building
     book_slug = next((r[4] for r in section_rows if r[4]), '')  # CHANGED: same for every row, take first non-empty
     cur = conn.execute(
-        "SELECT book_title FROM chapters "
+        # CHANGED (2026-12-25): + pdf_file, to look up the author.
+        "SELECT book_title, pdf_file FROM chapters "
         "WHERE collection_folder=? AND book_folder=? LIMIT 1",
         (collection, book)
     )
@@ -2188,6 +2211,8 @@ def get_chapter():
     return jsonify({
         'blocks'      : blocks,
         'book_title'  : book_title,
+        # NEW (2026-12-25): disciples' books only, '' otherwise — see _byline.
+        'author'      : _byline(collection, row[1]) if row else '',
         'prev_section': prev_section,
         'next_section': next_section,
         # CHANGED (2026-04-19): boundary links so readers can jump to the start
@@ -2467,7 +2492,8 @@ def list_books():
             'book_folder': book_folder,
             'title': title,
             'book_slug': book_slug,
-            'author': author or '',
+            # CHANGED (2026-12-25): name from book_mapping.json, DB as fallback.
+            'author': _AUTHOR_BY_FILE.get(pdf_file) or author or '',
             'group_name': group or '',
             'first_slug': first_slug,
             'pdf_url': pdf_url,
@@ -2508,7 +2534,8 @@ def home_page():
                    c.book_slug,
                    c.author,
                    c.group_name,
-                   c.slug AS first_slug
+                   c.slug AS first_slug,
+                   c.pdf_file  -- CHANGED (2026-12-25): to look up the author
               FROM chapters c
               JOIN first_content fc
                 ON fc.book_folder = c.book_folder
@@ -2527,7 +2554,7 @@ def home_page():
     current_group = None
     current_books: List[Dict] = []
     seen = set()
-    for coll, title, book_slug, author, group, first_slug in rows:
+    for coll, title, book_slug, author, group, first_slug, pdf_file in rows:
         if not (coll and title and book_slug and first_slug):
             continue
         key = (coll, book_slug)
@@ -2543,7 +2570,8 @@ def home_page():
             'collection': coll,
             'title': title,
             'book_slug': book_slug,
-            'author': author or '',
+            # CHANGED (2026-12-25): name from book_mapping.json, DB as fallback.
+            'author': _AUTHOR_BY_FILE.get(pdf_file) or author or '',
             'first_slug': first_slug,
         })
     if current_group is not None:

@@ -20,7 +20,9 @@
        routes.py). striptags on the fallback in case an older caller passes a
        raw body heading. #}
     {% set heading_text = seo_heading or (chap_heading|striptags if chap_heading else '') %}
-    {% set page_title = (heading_text ~ ' — ' ~ title) if heading_text else title %}
+    {# CHANGED (2026-12-25): disciples' books name their author after the book. #}
+    {% set book_name = (title ~ ', ' ~ author) if author else title %}
+    {% set page_title = (heading_text ~ ' — ' ~ book_name) if heading_text else book_name %}
     {% set desc = meta_description or (heading_text and (heading_text ~ ' — from ' ~ title)) or title %}
     {% set canonical = canonical_url or '' %}
     <title>{{ page_title }}</title>
@@ -103,7 +105,11 @@
 
       <!-- Header with navigation -->
       <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>{{ title }}</h1>
+        {# CHANGED (2026-12-25): author under the book title (disciples' books). #}
+        <div>
+          <h1>{{ title }}</h1>
+          {% if author %}<div class="fst-italic text-muted">{{ author }}</div>{% endif %}
+        </div>
         <div class="nav-links">
           {# CHANGED (b.4 nav fix): build absolute URLs. Prefer canonical
              /read/<coll>/<book_slug>/<slug> when the backend provided slugs;
