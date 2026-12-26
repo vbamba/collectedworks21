@@ -415,3 +415,18 @@ def test_roman_savitri_quotes_keep_line_breaks(client):
     assert 'fade out: <br/>A voyager upon uncharted routes <br/>Fronting' in text
     assert 'rendezvous: <br/>In my breast carrying' in text
     assert 'for the world... <br/>He who has found' in text
+
+
+# NEW (2026-12-25): poems were run together as prose paragraphs.
+@pytest.mark.parametrize('folder, prefix, is_verse', [
+    ('02CollectedPoems', 'section_282_', True),    # The Island Sun: few blank lines
+    ('02CollectedPoems', 'section_136_', True),    # Ilion, Book I: long lines
+    ('02CollectedPoems', 'section_33_', True),     # long lines that wrap in print
+    ('02CollectedPoems', 'section_175_', False),   # Notes: prose
+    ('02CollectedPoems', 'section_44_', False),    # A Note on Love and Death: prose
+    ('03-04CollectedPlaysAndStories', 'section_147_', False),  # a story
+])
+def test_poems_keep_their_lines_and_notes_do_not(folder, prefix, is_verse):
+    path = next((routes.OUT_BASE / 'sriaurobindo' / folder).glob(prefix + '*.txt'))
+    raw = path.read_text(encoding='utf-8')
+    assert routes._should_reflow('sriaurobindo', folder, raw) is not is_verse

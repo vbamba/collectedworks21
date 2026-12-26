@@ -1101,6 +1101,32 @@ def _looks_like_poetry(lines: List[str]) -> bool:
     stanza_density = blanks / max(1, len(sample))
     return (short_ratio >= 0.60) and (stanza_density >= 0.10)
 
+# NEW (2026-12-25): books that are mostly verse, with the share of lines that must
+# start with a capital. The plays are stricter because that volume has stories too.
+_VERSE_BOOKS = [(re.compile(r'CollectedPoems|Lyrical-Poems', re.I), 0.3),
+                (re.compile(r'CollectedPlays', re.I), 0.5)]
+
+def _has_verse_capitals(book_folder: str, raw_text: str) -> bool:
+    """
+    Second verse test: in verse nearly every line starts with a capital letter;
+    in wrapped prose only a few do. _looks_like_poetry() needs short lines AND
+    blank lines, so it missed poems with few stanza breaks (The Island Sun,
+    Urvasie) or long lines (Ilion), and they were run together as prose.
+    The verse books get a lower bar, because their long lines wrap in print and
+    the second half starts in lower case; their prose notes are left as prose.
+    """
+    lines = [_TAG_RX.sub('', ln).strip() for ln in raw_text.splitlines()[:200]]
+    lines = [ln for ln in lines if ln]
+    if len(lines) < 5:
+        return False
+    firsts = [next((ch for ch in ln if ch.isalpha()), '') for ln in lines]
+    capitals = sum(1 for ch in firsts if ch.isupper()) / len(lines)
+    for book_re, min_capitals in _VERSE_BOOKS:
+        if book_re.search(book_folder or ''):
+            is_note = re.search(r'\bnotes?\b', ' '.join(lines[:2]), re.I)
+            return capitals >= min_capitals and not is_note
+    return capitals > 0.8   # not >=: two interviews in India the Mother sit at 0.80
+
 def _should_reflow(collection_folder: str, book_folder: str, raw_text: str) -> bool:
     """
     Decide if we should apply prose reflow based on:
@@ -1126,6 +1152,11 @@ def _should_reflow(collection_folder: str, book_folder: str, raw_text: str) -> b
 
     if _looks_like_poetry(raw_text.splitlines()):
         app_logger.debug("Reflow: looks like poetry, skip for %s", combined)
+        return False
+
+    # CHANGED (2026-12-25): see _has_verse_capitals
+    if _has_verse_capitals(book, raw_text):
+        app_logger.debug("Reflow: lines start with capitals, skip for %s", combined)
         return False
 
     mode = REFLOW_MODE
