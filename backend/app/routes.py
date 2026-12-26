@@ -693,6 +693,15 @@ def get_filters():
         app_logger.error(f"Error loading book mapping: {e}")
         return jsonify({"error": "Internal Server Error"}), 500
 
+    # CHANGED (2026-12-25): offer only books that are in chapters.db. The mapping
+    # also lists books not yet on the site, and choosing one found nothing.
+    conn = sqlite3.connect(str(DB_PATH))
+    try:
+        on_site = {r[0] for r in conn.execute("SELECT DISTINCT pdf_file FROM chapters")}
+    finally:
+        conn.close()
+    book_mapping = {f: info for f, info in book_mapping.items() if f in on_site}
+
     # CHANGED (2026-07-11): added Compilations (and Agenda, which was
     # previously unlisted and sorted last implicitly) to the shelf order.
     group_order = ["CWSA", "CWM", "Agenda", "Compilations", "Disciples"]

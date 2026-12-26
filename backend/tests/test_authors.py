@@ -59,7 +59,6 @@ def test_titles_do_not_repeat_the_author_and_addresses_are_unchanged(client):
 def test_filter_titles_match_the_database(client):
     # A title the filter offers but the database lacks would find nothing.
     filters = client.get('/api/filters').get_json()
-    offered = set(filters['book_titles'])
-    assert {b['title'] for b in client.get('/api/books').get_json()} <= offered
+    assert set(filters['book_titles']) == {b['title'] for b in client.get('/api/books').get_json()}
     assert filters['book_bylines']['On Savitri'] == 'Nolini Kanta Gupta'
     assert 'Light To Superlight' not in filters['book_bylines']

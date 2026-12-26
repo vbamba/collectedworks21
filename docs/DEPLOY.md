@@ -555,6 +555,12 @@ python3 backend/scripts/helpers/restore_missing_spaces.py --write
 #    hard 404s and (per Search Console) duplicate-canonical reports.
 python3 backend/scripts/helpers/build_slug_redirects.py \
         --old backend/db/chapters.db.prerebuild-<YYYYMMDD>
+
+# f) NEW (2026-12-25): put back the Savitri subtitles ("Book One — The Book of
+#    Beginnings") shown under each canto's title. A rebuild leaves them blank,
+#    and shipping that database would remove them from the live site.
+#    Idempotent; a freshly rebuilt database should report 48 cantos updated.
+python3 backend/scripts/helpers/backfill_savitri_toc.py
 ```
 
 The redirect map lives at `backend/app/data/slug_redirects.json` — inside
