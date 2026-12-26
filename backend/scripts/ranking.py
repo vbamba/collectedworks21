@@ -21,9 +21,13 @@ def is_toc_snippet(snippet: str) -> bool:
     Heuristic TOC detector:
      1) Contents header
      2) Publisher's Note
-     3) Dot leaders
-     4) Chapter/Part entries WITH dot leaders (to avoid real headings)
-     5) Mostly very short lines
+     3) Several lines with dot leaders
+     4) Mostly very short lines, many of them ending in a page number
+
+    CHANGED (2026-12-25): 3 used to need one dotted line and 4 only short lines,
+    so search dropped poems, short letters and any talk with a "....." pause.
+    Both now need what only a contents list has. The old separate rule for
+    Chapter/Part lines with dot leaders is covered by 3.
     """
     lines = [ln.strip() for ln in snippet.splitlines() if ln.strip()]
     if not lines:
@@ -34,12 +38,11 @@ def is_toc_snippet(snippet: str) -> bool:
         return True
     if _pub_re.match(first) or any(_pub_re.search(ln) for ln in lines[:3]):
         return True
-    if any(re.search(r"\.{5,}", ln) for ln in lines):
-        return True
-    if re.match(r"^(chapter|part)\b", first) and any(re.search(r"\.{5,}", ln) for ln in lines):
+    if sum(1 for ln in lines if re.search(r"\.{5,}", ln)) >= 3:
         return True
     short = [ln for ln in lines if len(ln.split()) <= 5]
-    if len(lines) >= 3 and (len(short) / len(lines)) > 0.7:
+    paged = [ln for ln in lines if re.search(r"(^|\s)\d{1,4}$", ln)]
+    if len(short) / len(lines) > 0.7 and len(paged) >= 3 and len(paged) / len(lines) >= 0.2:
         return True
     return False
 

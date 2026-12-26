@@ -277,3 +277,25 @@ def test_contraction_variant_changing_word_count_does_not_crash(monkeypatch):
     res = search_phrase("vain are human power", limit=10, filters={})
     assert len(res) == 1
     assert res[0]["result_type"] == "exact"
+
+
+# NEW (2026-12-25): poems were dropped from results as if they were contents pages.
+def test_poem_with_short_lines_is_found(monkeypatch):
+    poem = "The Island Sun\nI have sailed the golden ocean\nAnd crossed the silver bar;\nI have reached the Sun"
+    monkeypatch.setenv("CHAPTERS_DB", mk_db([{"content": poem}]))
+    assert len(search_phrase("golden ocean", limit=10, filters={})) == 1
+
+
+def test_talk_with_a_dotted_pause_is_found(monkeypatch):
+    talk = "April 26, 1972\nI see the golden light..... and then nothing.\nThat is all I can say about it today."
+    monkeypatch.setenv("CHAPTERS_DB", mk_db([{"content": talk}]))
+    assert len(search_phrase("golden light", limit=10, filters={})) == 1
+
+
+@pytest.mark.parametrize("content", [
+    "Essays\nKarmayoga\n9\nMan, Slave or Free?\n13\nYoga and Evolution\n18\nYoga and Hypnotism\n23",
+    "Essays\nKarmayoga ........ 9\nYoga and Evolution ........ 18\nYoga and Hypnotism ........ 23",
+])
+def test_contents_list_is_still_dropped(monkeypatch, content):
+    monkeypatch.setenv("CHAPTERS_DB", mk_db([{"content": content}]))
+    assert search_phrase("Karmayoga", limit=10, filters={}) == []
