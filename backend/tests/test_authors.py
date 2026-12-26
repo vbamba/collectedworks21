@@ -39,3 +39,10 @@ def test_compiler_is_credited_as_selecting(client):
     html = client.get('/books/disciples/thoughts-from-sri-aurobindo').get_data(as_text=True)
     assert 'Thoughts From Sri Aurobindo, Selected by Kishor Gandhi' in html
     assert 'by Selected by' not in html
+
+
+def test_search_results_name_the_author_of_disciple_books_only(client):
+    results = client.get('/api/text_search?query=fields+of+sleep&limit=50').get_json()['results']
+    bylines = {r['book_slug']: r['byline'] for r in results}
+    assert bylines['seer-poets'] == 'Nolini Kanta Gupta'
+    assert bylines['letters-on-poetry-and-art'] == ''

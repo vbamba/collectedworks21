@@ -836,6 +836,8 @@ def text_search_api():
             # which is now a display name that no longer matches disk.
             combined_path = _pdf_rel_path(r['collection_folder'], pdf_fname)
             r['pdf_url'] = url_for('main.serve_pdf', filename=combined_path)
+            # NEW (2026-12-25): author line for disciples' books, '' otherwise.
+            r['byline'] = _byline(r['collection_folder'], pdf_fname)
 
             r['chapter_url'] = BACKEND_CHAPTER_URL + url_for(
                 'main.chapter_content_page',

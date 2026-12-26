@@ -51,6 +51,7 @@ const TextResultCard = ({
     book_slug,              // NEW (b.4): exposed in case SPA route needs it later
     slug,                   // NEW (b.4): exposed in case SPA route needs it later
     parent_toc_title,       // CHANGED (b.5): journal sub-section breadcrumb from Pass-3; '' for TOC-level entries
+    byline,                 // NEW (2026-12-25): author of a disciple's book; '' for all other books
     savitri_ref,            // NEW (2026-12-13): {label: "Book One, Canto One, Line 15", url} on Savitri hits
     result_type,
     pdf_file,               // optional – legacy
@@ -219,6 +220,11 @@ const TextResultCard = ({
           </a>
         </h5>
 
+        {/* NEW (2026-12-25): author under the title, as on the reading page. */}
+        {byline && (
+          <div className="text-muted small fst-italic mb-2">{byline}</div>
+        )}
+
         {/* CHANGED (b.5): one-line breadcrumb recovering the parent TOC entry
             buried by Pass-3 sub-section splitting (e.g. "March 14, 1952" for
             Mother Agenda, "Book Three — The Book of the Divine Mother" for a
@@ -278,6 +284,7 @@ TextResultCard.propTypes = {
     book_slug:         PropTypes.string, // NEW (b.4)
     slug:              PropTypes.string, // NEW (b.4)
     parent_toc_title:  PropTypes.string, // CHANGED (b.5): Pass-3 sub-section breadcrumb; may be '' or omitted
+    byline:            PropTypes.string, // NEW (2026-12-25)
     result_type:       PropTypes.string,
     pdf_file:          PropTypes.string,
     pdf_url:           PropTypes.string,
