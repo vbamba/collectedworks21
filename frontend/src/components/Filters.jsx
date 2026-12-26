@@ -90,7 +90,8 @@ const Filters = ({ filters, selectedFilters, setSelectedFilters }) => {
               >
                 {titles.map((title) => (
                   <option key={title} value={title}>
-                    {title}
+                    {/* CHANGED (2026-12-25): + author on disciples' books. */}
+                    {filters.book_bylines?.[title] ? `${title} — ${filters.book_bylines[title]}` : title}
                   </option>
                 ))}
               </optgroup>

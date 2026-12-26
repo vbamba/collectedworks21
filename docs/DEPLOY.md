@@ -157,6 +157,16 @@ rsync -av -e "ssh -i $PEM" \
 ssh -i "$PEM" "$EC2" 'sudo systemctl restart collectedworks'   # reload the map
 ```
 
+**If you corrected a book title** (and are not shipping a rebuilt `chapters.db`), copy it into the
+database too. The book filter offers the mapping's titles but searches the database's, so a mismatch
+makes that book return nothing. Keep the book's web address by setting `"slug"` to its current one.
+<!-- NEW (2026-12-25) -->
+```bash
+ssh -i "$PEM" "$EC2" 'cd /home/ec2-user/collectedworks21/backend &&
+  venv/bin/python scripts/helpers/sync_book_titles.py db/chapters.db indexes/book_mapping.json --write &&
+  sudo systemctl restart collectedworks'
+```
+
 The `--delete` is safe: excluded paths (`backend/db/`, `backend/indexes/`,
 etc.) are not walked at all, so rsync will not remove files inside them.
 

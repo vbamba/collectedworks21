@@ -1297,7 +1297,8 @@
     "enable_roman_verse_breaks": true
   },
   "Anie-Nunnally-The-Golden-Path.pdf": {
-    "book_title": "Anie Nunnally - The Golden Path",
+    "book_title": "The Golden Path",
+    "slug": "anie-nunnally-the-golden-path",
     "author": "Anie Nunnally",
     "group": "Disciples",
     "priority": 99,
@@ -1314,7 +1315,8 @@
     "folder": "anie"
   },
   "Govindbhai-Patel-My-Pilgrimage-to-the-Spirit.pdf": {
-    "book_title": "Govindbhai - My Pilgrimage To The Spirit",
+    "book_title": "My Pilgrimage To The Spirit",
+    "slug": "govindbhai-my-pilgrimage-to-the-spirit",
     "author": "Govindbhai Patel",
     "group": "Disciples",
     "priority": 99,
@@ -1331,7 +1333,8 @@
     "folder": "govindbhai"
   },
   "Satprem-The-Mind-of-Cells.pdf": {
-    "book_title": "Satprem - The Mind Of Cells",
+    "book_title": "The Mind Of Cells",
+    "slug": "satprem-the-mind-of-cells",
     "author": "Satprem",
     "group": "Disciples",
     "priority": 99,
@@ -1348,7 +1351,8 @@
     "folder": "satprem"
   },
   "Satprem-Sri-Aurobindo-or-The-Adventure-of-Consciousness.pdf": {
-    "book_title": "Satprem - Sri Aurobindo Or The Adventure Of Consciousness",
+    "book_title": "Sri Aurobindo Or The Adventure Of Consciousness",
+    "slug": "satprem-sri-aurobindo-or-the-adventure-of-consciousness",
     "author": "Satprem",
     "group": "Disciples",
     "priority": 99,
@@ -1366,7 +1370,8 @@
     "folder": "satprem"
   },
   "Nirodbaran-Twelve-Years-with-Sri-Aurobindo.pdf": {
-    "book_title": "Nirodbaran - Twelve Years With Sri Aurobindo",
+    "book_title": "Twelve Years With Sri Aurobindo",
+    "slug": "nirodbaran-twelve-years-with-sri-aurobindo",
     "author": "Nirodbaran",
     "group": "Disciples",
     "priority": 99,
@@ -1383,7 +1388,8 @@
     "folder": "nirodbaran"
   },
   "Nirodbaran Talks With Sri Aurobindo 02.pdf": {
-    "book_title": "Nirodbaran - Talks With Sri Aurobindo II",
+    "book_title": "Talks With Sri Aurobindo II",
+    "slug": "nirodbaran-talks-with-sri-aurobindo-ii",
     "author": "Nirodbaran",
     "group": "Disciples",
     "priority": 99,
@@ -1400,7 +1406,8 @@
     "folder": "nirodbaran"
   },
   "Nirodbaran Talks With Sri Aurobindo 01.pdf": {
-    "book_title": "Nirodbaran - Talks With Sri Aurobindo I",
+    "book_title": "Talks With Sri Aurobindo I",
+    "slug": "nirodbaran-talks-with-sri-aurobindo-i",
     "author": "Nirodbaran",
     "group": "Disciples",
     "priority": 99,
@@ -1417,7 +1424,8 @@
     "folder": "nirodbaran"
   },
   "Nirodbaran-Sri-Aurobindos-Humour.pdf": {
-    "book_title": "Nirodbaran - Sri Aurobindo's Humour",
+    "book_title": "Sri Aurobindo's Humour",
+    "slug": "nirodbaran-sri-aurobindo-s-humour",
     "author": "Nirodbaran",
     "group": "Disciples",
     "priority": 99,
@@ -1434,7 +1442,7 @@
     "folder": "nirodbaran"
   },
   "Nirodbaran-An-Extraordinary-Girl.pdf": {
-    "book_title": "Nirodbaran - An Extraordinary Girl",
+    "book_title": "An Extraordinary Girl",
     "author": "Nirodbaran",
     "group": "Disciples",
     "priority": 99,
@@ -1451,7 +1459,8 @@
     "folder": "nirodbaran"
   },
   "Nolini-Kanta-Gupta-Evolution-And-The-Earthly-Destiny.pdf": {
-    "book_title": "Nolini - Evolution And The Earthly Destiny",
+    "book_title": "Evolution And The Earthly Destiny",
+    "slug": "nolini-evolution-and-the-earthly-destiny",
     "author": "Nolini Kanta Gupta",
     "group": "Disciples",
     "priority": 99,
@@ -1468,7 +1477,8 @@
     "folder": "nolini"
   },
   "Pavitra-Conversations-with-Sri-Aurobindo.pdf": {
-    "book_title": "Pavitra - Conversations With Sri Aurobindo",
+    "book_title": "Conversations With Sri Aurobindo",
+    "slug": "pavitra-conversations-with-sri-aurobindo",
     "author": "Pavitra",
     "group": "Disciples",
     "priority": 99,
@@ -1486,7 +1496,8 @@
     "folder": "pavitra"
   },
   "Sahana-Devi-At-the-Feet-of-the-Mother-and-Sri-Aurobindo.pdf": {
-    "book_title": "Sahana - At The Feet Of The Mother And Sri Aurobindo",
+    "book_title": "At The Feet Of The Mother And Sri Aurobindo",
+    "slug": "sahana-at-the-feet-of-the-mother-and-sri-aurobindo",
     "author": "Sahana Devi",
     "group": "Disciples",
     "priority": 99,
@@ -1503,7 +1514,8 @@
     "folder": "sahana"
   },
   "Janina-Stroka-Captive-of-Her-Love.pdf": {
-    "book_title": "Janina - Captive Of Her Love",
+    "book_title": "Captive Of Her Love",
+    "slug": "janina-captive-of-her-love",
     "author": "Janina Stroka",
     "group": "Disciples",
     "priority": 99,
@@ -1520,7 +1532,8 @@
     "folder": "janina"
   },
   "Anilbaran-Roy-Interviews-and-Conversations.pdf": {
-    "book_title": "Anilbaran - Interviews And Conversations",
+    "book_title": "Interviews And Conversations",
+    "slug": "anilbaran-interviews-and-conversations",
     "author": "Anilbaran Roy",
     "group": "Disciples",
     "priority": 99,
@@ -1537,7 +1550,8 @@
     "folder": "anilbaran"
   },
   "Sweet-Mother.pdf": {
-    "book_title": "Sarkar - Interviews And Conversations",
+    "book_title": "Sweet Mother - Luminous Notes",
+    "slug": "sarkar-interviews-and-conversations",
     "author": "Mona Sarkar",
     "group": "Disciples",
     "priority": 99,
@@ -1554,7 +1568,8 @@
     "folder": "mona-sarkar"
   },
   "Nolini-Kanta-Gupta-On-Savitri.pdf": {
-    "book_title": "Nolini - On Savitri",
+    "book_title": "On Savitri",
+    "slug": "nolini-on-savitri",
     "author": "Nolini Kanta Gupta",
     "group": "Disciples",
     "priority": 99,
@@ -1571,7 +1586,8 @@
     "folder": "nolini"
   },
   "Nolini-Kanta-Gupta-The-Mother-Abides.pdf": {
-    "book_title": "Nolini - The Mother Abides",
+    "book_title": "The Mother Abides",
+    "slug": "nolini-the-mother-abides",
     "author": "Nolini Kanta Gupta",
     "group": "Disciples",
     "priority": 99,
@@ -1588,7 +1604,8 @@
     "folder": "nolini"
   },
   "Nolini-Reminiscences.pdf": {
-    "book_title": "Nolini - Reminiscences",
+    "book_title": "Reminiscences",
+    "slug": "nolini-reminiscences",
     "author": "Nolini Kanta Gupta",
     "group": "Disciples",
     "priority": 99,
@@ -1605,7 +1622,7 @@
     "folder": "nolini"
   },
   "Kailas-I-am-with-you.pdf": {
-    "book_title": "Kailas I am with you",
+    "book_title": "I Am With You",
     "author": "Kailas Jhaveri",
     "group": "Disciples",
     "priority": 99,
@@ -1622,7 +1639,8 @@
     "folder": "kailas"
   },
   "AB-Purani-Evening-Talks-with-Sri-Aurobindo.pdf": {
-    "book_title": "Purani Evening Talks with Sri Aurobindo",
+    "book_title": "Evening Talks With Sri Aurobindo",
+    "slug": "purani-evening-talks-with-sri-aurobindo",
     "author": "A. B. Purani",
     "group": "Disciples",
     "priority": 99,
@@ -1639,7 +1657,7 @@
     "folder": "purani"
   },
   "Growng-up-with-The-Mother.pdf": {
-    "book_title": "Growng up with The Mother",
+    "book_title": "Growing Up With The Mother",
     "author": "Tara Jauhar",
     "group": "Disciples",
     "priority": 99,

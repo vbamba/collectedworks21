@@ -46,3 +46,20 @@ def test_search_results_name_the_author_of_disciple_books_only(client):
     bylines = {r['book_slug']: r['byline'] for r in results}
     assert bylines['seer-poets'] == 'Nolini Kanta Gupta'
     assert bylines['letters-on-poetry-and-art'] == ''
+
+
+def test_titles_do_not_repeat_the_author_and_addresses_are_unchanged(client):
+    books = _books(client)
+    assert books['nolini-on-savitri']['title'] == 'On Savitri'
+    assert books['nolini-on-savitri']['byline'] == 'Nolini Kanta Gupta'
+    assert books['sarkar-interviews-and-conversations']['title'] == 'Sweet Mother - Luminous Notes'
+    assert books['light-to-superlight']['byline'] == ''
+
+
+def test_filter_titles_match_the_database(client):
+    # A title the filter offers but the database lacks would find nothing.
+    filters = client.get('/api/filters').get_json()
+    offered = set(filters['book_titles'])
+    assert {b['title'] for b in client.get('/api/books').get_json()} <= offered
+    assert filters['book_bylines']['On Savitri'] == 'Nolini Kanta Gupta'
+    assert 'Light To Superlight' not in filters['book_bylines']

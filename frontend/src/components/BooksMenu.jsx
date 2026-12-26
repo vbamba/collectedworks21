@@ -183,6 +183,10 @@ export default function BooksMenu({ show, onClose }) {
                           onClick={() => openBook(b)}
                         >
                           <span className="books-menu-row-title">{b.title}</span>
+                          {/* NEW (2026-12-25): author of a disciple's book. */}
+                          {b.byline && (
+                            <span className="books-menu-row-title fst-italic text-muted"> — {b.byline}</span>
+                          )}
                         </button>
                         {b.pdf_url && (
                           <a

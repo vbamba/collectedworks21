@@ -713,7 +713,12 @@ def get_filters():
         "authors": sorted({info['author'] for info in book_mapping.values()}),
         "groups": groups,
         "book_titles": all_books_sorted,
-        "book_titles_by_group": book_titles_by_group
+        "book_titles_by_group": book_titles_by_group,
+        # NEW (2026-12-25): title -> author, disciples' books only, so the
+        # book filter can show who wrote each one.
+        "book_bylines": {info['book_title']: _byline('disciples', fname)
+                         for fname, info in book_mapping.items()
+                         if info['group'] == 'Disciples' and _byline('disciples', fname)},
     })
 
 @main.route('/api/search', methods=['GET'])
@@ -2496,6 +2501,8 @@ def list_books():
             'book_slug': book_slug,
             # CHANGED (2026-12-25): name from book_mapping.json, DB as fallback.
             'author': _AUTHOR_BY_FILE.get(pdf_file) or author or '',
+            # NEW (2026-12-25): shown beside the title in the Books menu.
+            'byline': _byline(collection, pdf_file),
             'group_name': group or '',
             'first_slug': first_slug,
             'pdf_url': pdf_url,
