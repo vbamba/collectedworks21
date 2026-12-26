@@ -1623,6 +1623,9 @@
   },
   "Kailas-I-am-with-you.pdf": {
     "book_title": "I Am With You",
+    "extra_header_phrases": [
+      "“I am with You”"
+    ],
     "author": "Kailas Jhaveri",
     "group": "Disciples",
     "priority": 99,
